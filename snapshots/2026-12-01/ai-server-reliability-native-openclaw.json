@@ -1,0 +1,79 @@
+{
+  "observed_at": "2026-11-30T22:33:39Z",
+  "host": "asa-ai-server",
+  "reliability": {
+    "audit_operation": "9bd47502f0e243efab9cd01eb7c053d4",
+    "ssh_socket_serve_audit": "f42e2576c8504f92bc032478d66abcb2",
+    "os_kernel": "6.8.0-151-generic",
+    "uptime_hours": 4.55,
+    "services_enabled_active": [
+      "docker",
+      "containerd",
+      "tailscaled",
+      "ssh.socket",
+      "1panel-core",
+      "1panel-agent",
+      "server-settings-1panel-mcp",
+      "asa-ai-mcp-oauth-gateway",
+      "nvidia-cdi-refresh.path"
+    ],
+    "failed_units": 0,
+    "initial_containers": {
+      "names": [
+        "1Panel-openresty-ljZx",
+        "asa-comfyui-comfyui-1",
+        "asa-llama-llama-1",
+        "asa-ai-frp-h04-frpc-1"
+      ],
+      "restart_policy": "unless-stopped",
+      "restarts": 0,
+      "oom_kills": false
+    },
+    "llama_health": 200,
+    "comfyui_health": 200,
+    "flux_catalog": "3 exact files visible",
+    "root_disk": "77G/468G, 18%, 367G free",
+    "available_ram_gib": 15,
+    "swap_used_gib": 1.8,
+    "bios": {
+      "board": "MSI MAG B560M MORTAR (MS-7D17)",
+      "version": "1.E2",
+      "restore_ac_power_loss": "not verified; owner BIOS setting Power On required"
+    },
+    "smart_cli": "not installed",
+    "backup": "external verified backup and 1Panel backup schedules not accepted",
+    "kernel_note": "USB reset error -71 observed, no GPU or disk fault inferred",
+    "power_loss_test": "not run; active model workload"
+  },
+  "agent": {
+    "native_app_store_version": "2026.11.12",
+    "app_install_id": 2,
+    "agent_id": 1,
+    "account_id": 1,
+    "name": "asa-openclaw",
+    "model": "qwen3.8:27b",
+    "image": "1panel/openclaw:2026.11.12",
+    "memory_limit_gib": 3,
+    "cpu_limit": 2,
+    "gpu_devices": "none",
+    "port": "127.0.0.1:18789",
+    "restart_policy": "unless-stopped",
+    "initial_health_http": 200,
+    "initial_model_route": "same-host Tailscale IP timeout from Docker",
+    "updated_model_route": "http://asa-llama-llama-1:8080/v1",
+    "network": "native App Store compose change; external existing asa-llama_default; no llama restart",
+    "catalog_from_agent": "PASS",
+    "account_sync": "PASS",
+    "installation_operation": "b3ef0f75eb424410b8ff159f3e2938e5",
+    "network_operation": "8138743c14654815a8e171040a34a9fe",
+    "key_field": "1Panel v2.5.1 requires nonempty field; non-secret compatibility marker only, existing llama API unchanged",
+    "final_post_sync_readback": "blocked by tool; full generation, web search, remote browser, Telegram/MAX and security review not accepted",
+    "new_public_ports": false
+  },
+  "limitations": [
+    "No H03 or school application changes",
+    "No reboot performed during active requests",
+    "No claim of power-failure or backup restore acceptance",
+    "No external model keys or messaging tokens configured"
+  ]
+}
