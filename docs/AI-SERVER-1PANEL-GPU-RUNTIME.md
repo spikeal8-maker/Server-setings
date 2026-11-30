@@ -36,3 +36,8 @@ RTX 3090: llama.cpp, Qwen3.8 27B Q4_K_M, MTP, начальный контекс�
 
 ### Remaining
 Native Compose applications launched and tested. Full-context multi-user benchmarks, independent external route without Tailscale, native 1Panel host-admin MCP extension, backups/restoration, public custom panel domain and interactive MFA/login are not accepted. Review exact source and PR #120 before merge. No school or H03 application changes. 
+
+## Итоговая проверка 20:55 МСК
+- Второй reboot H-04: оба native Compose проекта и FRPC восстановились автоматически; llama healthy; /health и ComfyUI /system_stats HTTP200 по Tailscale. Одноразовые GPU/model probes exited(0). Доказательство: 0137450bb52e47798884c4a2005326ed.
+- Обнаружено восстановление широких разрешений UFW самой 1Panel при reboot. Причина — FirewallPortWhiteList. Через штатный API /hosts/firewall/settings/whitelist/update и /delete ограничены SSH22 и panel19192 источниками LAN 192.168.1.0/24, Tailscale 100.64.0.0/10 и fd7a:115c:a1e0::/48; из whitelist удалены 80/443 TCP и 443 UDP. Старые глобальные UFW rules с 1panel-rule tag удалены отдельно, interface-specific rules сохранены. UFW active/default deny. После restart 1panel-agent широкие правила не появились, SSH, panel/llama/comfy HTTP200, прямой MCP code200. Полный reboot после финального исправления whitelist не повторялся. Ops e55b947c4b6748f391428af7cdfee27d и 9dfbf327e6f046c9ace5e18711ff9118.
+- Итоговый снимок: snapshots/2026-11-30/ai-server-runtime-acceptance.json. Таблица сетевой конфигурации обновлена на 5 вкладках: Обзор, AI Server, Сеть и доступ, Домены и DNS, Схема серверов. https://docs.google.com/spreadsheets/d/12VHlK1sko6g8T_xn_13jjQd_USFkW7tlV73yMRhAjwE/edit#gid=518
