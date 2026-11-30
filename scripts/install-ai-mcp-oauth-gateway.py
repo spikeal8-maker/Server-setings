@@ -16,7 +16,6 @@ import socket
 import stat
 import subprocess
 import sys
-import tempfile
 import time
 
 HOST = ""
@@ -65,39 +64,54 @@ def require_state():
     return bearer
 
 
-def check_local_gateway():
-    import urllib.request, urllib.error
-    url="http://127.0.0.1:39450"
-    resources=(
-        ("/.well-known/oauth-protected-resource/mcp","resource"),
-        ("/.well-known/oauth-authorization-server","issuer"),
-    )
-    for path,key in resources:
-        with urllib.request.urlopen(url+path,timeout=7) as res:
-            if res.status != 200:
-                raise GateError("OAUTH_METADATA_HTTP")
-            value=json.loads(res.read(16000))
-            expected=f"https://{DOMAIN}/mcp" if key=="resource" else f"https://{DOMAIN}"
-            actual=str(value.get(key,"")).rstrip("/")
-            if actual != expected.rstrip("/"):
-                raise GateError("OAUTH_METADATA_RESOURCE_MISMATCH")
+def local_get(port, path, headers=None):
+    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=7)
     try:
-        with urllib.request.urlopen(url+"/mcp",timeout=7):
-            raise GateError("MCP_WITHOUT_AUTH_SHOULD_NOT_PASS")
-    except urllib.error.HTTPError as e:
-        if e.code != 401:
-            raise GateError("MCP_WITHOUT_AUTH_NOT_401")
-        header=e.headers.get("WWW-Authenticate","")
-        if "oauth-protected-resource/mcp" not in header:
+        conn.request("GET", path, headers=headers or {})
+        with conn.getresponse() as res:
+            return res.status, res.getheader("WWW-Authenticate", ""), res.read(16001)
+    finally:
+        conn.close()
+
+
+def listeners(port):
+    p = subprocess.run(["ss", "-H", "-ltn"], capture_output=True, text=True, check=True, timeout=7)
+    return [line.split()[3] for line in p.stdout.splitlines()
+            if len(line.split()) >= 5 and line.split()[3].endswith(f":{port}")]
+
+
+def check_backend():
+    if listeners(39443) != ["127.0.0.1:39443"]:
+        raise GateError("BACKEND_NOT_LOOPBACK_ONLY")
+    if local_get(39443, "/mcp")[0] != 401:
+        raise GateError("BACKEND_MISSING_AUTH_NOT_401")
+
+
+def check_local_gateway():
+    resources=(
+        ("/.well-known/oauth-protected-resource/mcp","resource",f"https://{DOMAIN}/mcp"),
+        ("/.well-known/oauth-authorization-server","issuer",f"https://{DOMAIN}"),
+    )
+    for path,key,expected in resources:
+        code, _, body = local_get(PORT, path)
+        if code != 200 or len(body) > 16000:
+            raise GateError("OAUTH_METADATA_HTTP")
+        actual = str(json.loads(body).get(key,""))
+        if (actual.rstrip("/") != expected if key == "issuer" else actual != expected):
+            raise GateError("OAUTH_METADATA_RESOURCE_MISMATCH")
+    for headers in ({}, {"Authorization": "Bearer invalid"}):
+        code, challenge, _ = local_get(PORT, "/mcp", headers)
+        if code != 401:
+            raise GateError("MCP_UNAUTHORIZED_NOT_401")
+        if f"https://{DOMAIN}/.well-known/oauth-protected-resource/mcp" not in challenge:
             raise GateError("OAUTH_401_CHALLENGE_INVALID")
-    p=subprocess.run(["ss","-ltn"],capture_output=True,text=True,check=True,timeout=7)
-    listeners=[line for line in p.stdout.splitlines() if ":39450" in line]
-    if not listeners or any("127.0.0.1:39450" not in line for line in listeners):
+    if listeners(PORT) != ["127.0.0.1:39450"]:
         raise GateError("GATEWAY_WAN_LISTENER_FORBIDDEN")
 
 
 def install():
     bearer=require_state()
+    check_backend()
     if any(p.exists() or p.is_symlink() for p in (GATEWAY_ENV,OWNER_PASSWORD,UNIT,Path("/var/lib/asa-ai-mcp-gateway"),Path("/var/lib/private/asa-ai-mcp-gateway"))):
         raise GateError("EXISTING_GATEWAY_CONFIGURATION_NO_OVERWRITE")
     envdir=GATEWAY_ENV.parent
@@ -106,8 +120,7 @@ def install():
     secretsdir=OWNER_PASSWORD.parent
     if secretsdir.is_symlink() or secretsdir.stat().st_uid!=0 or stat.S_IMODE(secretsdir.stat().st_mode) != 0o700:
         raise GateError("SECRETS_DIR_UNTRUSTED")
-    q=subprocess.run(["ss","-ltn"],capture_output=True,text=True,check=True,timeout=5)
-    if ":39450" in q.stdout:
+    if listeners(PORT):
         raise GateError("LOOPBACK_PORT_IN_USE")
 
     # Only the AI host owner can read this generated password in a local terminal.
@@ -163,11 +176,13 @@ WantedBy=multi-user.target
             stream.flush()
             os.fsync(stream.fileno())
     created=[]
+    started=False
     try:
         create_secure(GATEWAY_ENV,env,0o600);created.append(GATEWAY_ENV)
         create_secure(OWNER_PASSWORD,password+"\n",0o600);created.append(OWNER_PASSWORD)
         create_secure(UNIT,unit,0o644);created.append(UNIT)
         subprocess.run(["systemctl","daemon-reload"],check=True,capture_output=True,timeout=12)
+        started=True
         subprocess.run(["systemctl","enable","--now",UNIT.name],check=True,capture_output=True,timeout=18)
         for i in range(12):
             time.sleep(1)
@@ -184,11 +199,18 @@ WantedBy=multi-user.target
                 continue
         raise GateError("LOCAL_GATEWAY_HEALTH_CHECK_FAILED")
     except BaseException:
-        subprocess.run(["systemctl","disable","--now",UNIT.name],capture_output=True,timeout=20,check=False)
-        for path in created:
-            try: path.unlink()
-            except OSError: pass
-        subprocess.run(["systemctl","daemon-reload"],capture_output=True,timeout=10,check=False)
+        if started:
+            # Keep credentials/configuration and state together for diagnosis; never
+            # overwrite or destroy them on a failed health check.
+            result=subprocess.run(["systemctl","disable","--now",UNIT.name],capture_output=True,timeout=20,check=False)
+            if result.returncode:
+                raise GateError("STOP_FAILED_INSPECT_LOCAL_SERVICE")
+            print("GATEWAY_DISABLED_CONFIG_RETAINED_FOR_DIAGNOSIS",file=sys.stderr)
+        else:
+            for path in created:
+                try: path.unlink()
+                except OSError: pass
+            subprocess.run(["systemctl","daemon-reload"],capture_output=True,timeout=10,check=False)
         raise
 
 
@@ -207,8 +229,10 @@ def main():
         if len(DOMAIN) > 253 or not re.fullmatch(r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?", DOMAIN):
             raise GateError("INVALID_DNS_DOMAIN")
         require_state()
+        check_backend()
         if not args.apply:
             print("PLAN: install pinned OAuth gateway on 127.0.0.1:39450 with independent root-only owner password; no public route.")
+            print(f"EXPECTED_HOST={HOST} OAUTH_RESOURCE=https://{DOMAIN}/mcp")
             return 0
         install()
         return 0
