@@ -1,0 +1,41 @@
+{
+  "profile": "rtx3060-12gb-flux2-klein-4b-fp8-izo-reproduction",
+  "reference": "https://github.com/spikeal8-maker/asa-lab/blob/main/docs/deployment/comfyui/rtx3060-12gb-profile.json",
+  "models": [
+    {
+      "dir": "comfyui/diffusion_models",
+      "file": "flux-2-klein-4b-fp8.safetensors",
+      "source": "https://huggingface.co/black-forest-labs/FLUX.2-klein-4b-fp8/resolve/5b4408e59397a4a37ccb46afe426d8ed86379441/flux-2-klein-4b-fp8.safetensors",
+      "size": 4070624520,
+      "sha256": "97ed34fe0567e436200f2faee3939b88f2b5d99f8af2a4dc16532c4245c0ccb6"
+    },
+    {
+      "dir": "comfyui/vae",
+      "file": "flux2-vae.safetensors",
+      "source": "https://huggingface.co/Comfy-Org/Flux-2-Dev/resolve/9630c1b4b6e690497ae0c19bb6b1b35d4ebedcb7/split_files/vae/flux2-vae.safetensors",
+      "size": 336213556,
+      "sha256": "d64f3a68e1cc4f9f4e29b6e0da38a0204fe9a49f2d4053f0ec1fa1ca02f9c4b5"
+    },
+    {
+      "dir": "flux-source",
+      "file": "qwen_3_4b.safetensors",
+      "source": "https://huggingface.co/Comfy-Org/vae-text-encorder-for-flux-klein-4b/resolve/5b3abca5c0dc1ecd4eaf3340868d09063fc1c965/split_files/text_encoders/qwen_3_4b.safetensors",
+      "size": 8044982048,
+      "sha256": "6c671498573ac2f7a5501502ccce8d2b08ea6ca2f661c458e708f36b36edfc5a"
+    }
+  ],
+  "encoder_expected": {
+    "path": "comfyui/text_encoders/qwen_3_4b.safetensors",
+    "bytes": 4022515168,
+    "sha256": "33607b140dc891e31c36360ecdc95b6fb69ec4f37d658fa2a11b41f5957e002d",
+    "tensors": 398
+  },
+  "generation": {
+    "recipe": "flux2-klein-4b-fp8-izo-v1",
+    "steps": 4,
+    "cfg": 1,
+    "sampler": "er_sde",
+    "scheduler": "simple",
+    "batch": 1
+  }
+}
