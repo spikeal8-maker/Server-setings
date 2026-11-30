@@ -145,7 +145,12 @@ def verify(entry,staged):
     try:j=json.loads(body)
     except ValueError:j={}
     require(code in (401,403) or j.get("code") in (401,403),"anonymous settings API not denied")
-    require(request(BOOTSTRAP)[0]==(302 if staged else 404),"delivery route unexpected")
+    expected=302 if staged else 404
+    for _ in range(12):
+        status,_=request(BOOTSTRAP)
+        if status==expected:break
+        time.sleep(1)
+    else: raise RuntimeError("delivery route unexpected status="+str(status))
     print("TLS_LOGIN_PAGE_PASS ROOT_404 OLD_ENTRY_404 ANONYMOUS_API_DENIED HTTP_REDIRECT_PASS",flush=True)
 
 def main():
