@@ -1,0 +1,99 @@
+{
+  "date": "2026-11-30",
+  "scope": "H04 GPU; D2-R2 and Ali_Robs; read-only H03 integration",
+  "qwen": {
+    "runtime": "llama.cpp + MTP",
+    "model": "qwen3.8:27b",
+    "context": 120064,
+    "parallel": 1,
+    "bench_operation": "e76d1cb2b354449aaafaeb4e0d99fc92",
+    "bench": [
+      {
+        "thinking": false,
+        "output_tokens": 384,
+        "tokens_per_s": 81.4688
+      },
+      {
+        "thinking": false,
+        "output_tokens": 384,
+        "tokens_per_s": 78.5052
+      },
+      {
+        "thinking": false,
+        "output_tokens": 233,
+        "tokens_per_s": 112.2277
+      },
+      {
+        "thinking": true,
+        "output_tokens": 384,
+        "tokens_per_s": 82.4447,
+        "finish": "length",
+        "answer_chars": 0
+      }
+    ],
+    "observed_active_request": {
+      "input_tokens": 104841,
+      "prefill_seconds": 122.7,
+      "prefill_tokens_per_s": 854,
+      "decode_tokens_per_s_observed_range": [
+        54,
+        63
+      ]
+    },
+    "limitations": "Following benchmark request timed out at 120 s while another task occupied sole slot; no tool-call test completed."
+  },
+  "opencode": {
+    "D2_R2": {
+      "version": "2.4.3",
+      "catalog": "PASS",
+      "fast_one_shot": "ASA_FAST_OK"
+    },
+    "Ali_Robs": {
+      "version": "2.4.2",
+      "catalog": "PASS",
+      "think_one_shot": "ASA_THINK_OK"
+    },
+    "provider": "asa-llamacpp",
+    "api": "http://100.107.107.119:8080/v1",
+    "aliases": [
+      {
+        "id": "qwen3.8-27b",
+        "enable_thinking": false
+      },
+      {
+        "id": "qwen3.8-27b-think",
+        "enable_thinking": true
+      }
+    ],
+    "note": "Both models refer to same remote model ID. Initial invalid variant object fixed; explicit variant one-shot returned 404, replaced with separate aliases. User config backup before each change. Existing sessions not restarted. One-shot API success; full interactive agent/tool-use acceptance pending."
+  },
+  "flux": {
+    "profile": "profiles/flux-model-profile.json",
+    "prepare_script": "scripts/prepare-flux-models.py",
+    "compose": "deploy/ai-server/flux-models.compose.yaml",
+    "source_commits": [
+      "e67c5410f6bbff960802eadb331b8aed234a619b",
+      "014c9ebf22cab9e4870b02a77c4db0a932db7197",
+      "c3ef30380dc34fcb701fa51de7ca24e2d6b5bf3c"
+    ],
+    "status": "Prepared, not deployed: remote execution action blocked. Live ComfyUI diffusion_models list empty. SDXL unchanged. No new FLUX generation measured.",
+    "reference": "https://github.com/spikeal8-maker/asa-lab/blob/main/docs/deployment/COMFYUI_LOCAL_IMAGES.md"
+  },
+  "integration": {
+    "asa_lab": {
+      "public_ready_http": 200,
+      "test_api_to_comfy": "PASS ComfyUI 0.46.0",
+      "admin_path": "ИИ → Изображения → Подключение ComfyUI",
+      "candidate_url": "http://100.107.107.119:8188",
+      "recipe": "flux2-klein-4b-fp8-izo-v1"
+    },
+    "izo_asa": {
+      "test_backend_env_base_url": "http://127.0.0.1:18188",
+      "rehearsal_base_url": "http://127.0.0.1:1",
+      "direct_container_connect": "FAIL",
+      "next": "Inspect and configure approved existing local ComfyUI proxy upstream, then test on isolated rehearsal; preserve queue ownership/recovery. No production config changes."
+    },
+    "operation": "d2e4439975774ec5955ee60e220bbb5c",
+    "production_changes": false
+  }
+}
