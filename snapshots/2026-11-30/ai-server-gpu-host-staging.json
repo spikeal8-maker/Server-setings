@@ -1,0 +1,46 @@
+{
+  "date": "2026-11-30",
+  "host": "asa-ai-server",
+  "scope": "GPU host prerequisites and H03 panel domain preparation",
+  "operations": {
+    "preflight": "a9ae806a1d6745c5b67024fc7c1d9891",
+    "driver_only": "d4c74e49be484f9881ed0dc753bae031",
+    "driver_readback": "7e53596af8314d5e879dcc22bcab73fd",
+    "toolkit": "06fc393523d94de4b24c1bca809c6e08",
+    "boot_readiness": "964ea2a11ef342f79de0ffd1b88e547b",
+    "artifact_inventory": "09a3b41dd4f8478f848d51764f623311"
+  },
+  "checks": {
+    "host_os": "Ubuntu 24.04.5 LTS",
+    "kernel": "6.8.0-151-generic",
+    "signed_nvidia_driver": "580.178.04-0ubuntu0.24.04.1",
+    "module_signer": "Canonical Ltd. Kernel Module Signing",
+    "secure_boot": "enabled",
+    "driver_install": "PASS",
+    "new_packages": 61,
+    "removed_packages": 0,
+    "toolkit_install": "PASS",
+    "toolkit_version": "1.20.2-1",
+    "nvidia_smi": "FAIL before reboot; nouveau still loaded",
+    "cdi_refresh_autostart": "enabled",
+    "docker_daemon_config": "unchanged",
+    "reboot": "not performed; remote action rejected",
+    "panel_h03_site_id": 14,
+    "panel_domain": "ai-panel.asa-lab.ru",
+    "panel_upstream": "http://127.0.0.1:1",
+    "panel_publication": "staging only; DNS and HTTPS pending",
+    "existing_h04_frp": "running",
+    "llama_image_exact_b12651": "tag not found",
+    "compose_candidates": "source-only; not deployed"
+  },
+  "limitations": [
+    "reboot owner action required",
+    "NVIDIA runtime not yet activated",
+    "GPU UUIDs not yet obtained",
+    "native Compose API not available through existing nine-tool H04 MCP",
+    "llama image digest, model downloads, ComfyUI build, runtime tests not yet complete",
+    "public panel not activated; DNS, TLS, firewall policy, MFA and remote login acceptance required",
+    "no cold reboot acceptance"
+  ],
+  "secret_values_included": false
+}
