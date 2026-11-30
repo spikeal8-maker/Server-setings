@@ -104,7 +104,7 @@ def verify():
     need(any(l.startswith("HTTP/") and " 404" in l for l in h.splitlines()),"native entrance protection changed")
     # 1Panel may return HTTP 200 with an application-level 401/403 and no data.
     p=subprocess.run(["curl","--noproxy","*","-sS","--max-time","8","--resolve",f"{DOMAIN}:443:127.0.0.1","-X","POST","-H","Content-Type: application/json","--data","{}","-w","\\n%{http_code}",f"https://{DOMAIN}/api/v2/core/settings/search"],capture_output=True,text=True,check=True)
-    body,code=p.stdout.rsplit("\\n",1)
+    body,code=p.stdout.rsplit(chr(10),1)
     if code not in ("401","403"):
         j=json.loads(body)
         need(code=="200" and j.get("code") in (401,403) and j.get("data") is None,"anonymous admin API response unexpected")
@@ -132,7 +132,7 @@ def main():
                 need(check(a)==after,"proxy readback mismatch")
                 verify()
                 break
-            except RuntimeError:
+            except (RuntimeError,ValueError,subprocess.SubprocessError):
                 if attempt==7:raise
         print("AI_PANEL_HTTPS_LOGIN_COOKIE_FIX_PASS")
     except BaseException:
