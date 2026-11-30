@@ -5,6 +5,7 @@ of the RSA cookie on the public auth settings route, including stale cookies.
 """
 import argparse
 import importlib.util
+import json
 import os
 from pathlib import Path
 import socket
@@ -101,8 +102,12 @@ def verify():
         need(any("\tpanel_public_key\t" in l and not l.startswith("#HttpOnly_") for l in jar.read_text().splitlines()),"stale HttpOnly cookie not replaced")
     h=request("/")
     need(any(l.startswith("HTTP/") and " 404" in l for l in h.splitlines()),"native entrance protection changed")
-    h=request("/api/v2/core/settings/search",method="POST",body="{}")
-    need(any(l.startswith("HTTP/") and (" 401" in l or " 403" in l) for l in h.splitlines()),"anonymous admin API response unexpected")
+    # 1Panel may return HTTP 200 with an application-level 401/403 and no data.
+    p=subprocess.run(["curl","--noproxy","*","-sS","--max-time","8","--resolve",f"{DOMAIN}:443:127.0.0.1","-X","POST","-H","Content-Type: application/json","--data","{}","-w","\\n%{http_code}",f"https://{DOMAIN}/api/v2/core/settings/search"],capture_output=True,text=True,check=True)
+    body,code=p.stdout.rsplit("\\n",1)
+    if code not in ("401","403"):
+        j=json.loads(body)
+        need(code=="200" and j.get("code") in (401,403) and j.get("data") is None,"anonymous admin API response unexpected")
     print("RSA_COOKIE_READABLE_PASS STALE_HTTPONLY_REPLACED_PASS ROOT_404 ANONYMOUS_ADMIN_DENIED",flush=True)
 
 def main():
