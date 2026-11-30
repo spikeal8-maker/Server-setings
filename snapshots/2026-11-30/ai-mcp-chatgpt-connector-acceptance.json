@@ -1,0 +1,39 @@
+{
+  "date": "2026-11-30",
+  "observed_utc": "2026-11-30T16:55:32Z",
+  "source": "Authenticated direct ASA AI Server — 1Panel connector in ChatGPT; no SSH or H03 MCP invocation for acceptance",
+  "endpoint": "https://ai-mcp.asa-lab.ru/mcp",
+  "host": "asa-ai-server",
+  "discovered_tools": 9,
+  "checks": {
+    "get_system_info": 200,
+    "get_dashboard_info": 200,
+    "list_installed_apps": 200,
+    "list_websites": 200,
+    "list_ssls": 200
+  },
+  "identity": {
+    "hostname": "asa-ai-server",
+    "platform": "ubuntu",
+    "platform_version": "24.04",
+    "kernel": "6.8.0-151-generic",
+    "cpu": "Intel Core i5-10500",
+    "cpu_cores": 6,
+    "cpu_threads": 12,
+    "lan_ipv4": "192.168.1.11"
+  },
+  "status": {
+    "installed_apps": 0,
+    "websites": 0,
+    "ssl_certificates": 0,
+    "gpu_data": null
+  },
+  "limitations": [
+    "read-only tool invocations tested; write operations not performed",
+    "direct OS administration, Docker/Compose and GPU tools absent from this connector",
+    "FRP depends on H03 and Tailscale",
+    "OAuth refresh and cold reboot not verified",
+    "PR 119 pending independent code review and merge"
+  ],
+  "secret_values_included": false
+}

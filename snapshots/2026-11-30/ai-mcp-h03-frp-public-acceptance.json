@@ -1,0 +1,58 @@
+{
+  "date": "2026-11-30",
+  "scope": "H03/H04 public AI MCP ingress",
+  "source": "H03 root executor, 1Panel API, D2-R2 public hostname curl",
+  "publisher_source": "d11cdedd7d28ee5b8d7ba72edb2bd58e6d307b31",
+  "operations": {
+    "dns_preflight": "fb22a86994e04a66afb9d957e780bb21",
+    "initial_activation": "4edb76b814a641e1a8c2c6ee8f3f1e6e",
+    "activation": "63f2ecf1b0a1441bb76f0e4a09109781",
+    "final_readback": "64d21d1bb0ba4b48ba81dce305b5b0af"
+  },
+  "checks": {
+    "dns_ipv4": "94.29.44.211",
+    "authoritative_selectel_ns_count": 4,
+    "google_dns": "PASS",
+    "cloudflare_dns": "PASS",
+    "aaaa": "absent",
+    "website_id": 13,
+    "ssl_id": 12,
+    "issuer": "Let's Encrypt YE1",
+    "certificate_expiry_utc": "2027-02-28T15:28:24Z",
+    "auto_renew": true,
+    "public_http_redirect": 301,
+    "public_tls_verify": 0,
+    "oauth_metadata": 200,
+    "resource_metadata": 200,
+    "missing_bearer_http": 401,
+    "invalid_bearer_http": 401,
+    "pkce": "S256",
+    "grant_types": [
+      "authorization_code",
+      "refresh_token"
+    ],
+    "scopes_supported": [],
+    "local_resource_challenge": "PASS",
+    "hsts": "max-age=31536000",
+    "h04_mcp_access_level": "readwrite",
+    "h04_mcp_and_oauth": "active",
+    "h04_frpc": "running",
+    "h03_frps": "running",
+    "original_frps": "up 3 weeks",
+    "other_mcp_public_http": [
+      401,
+      401
+    ],
+    "test_asa_health": 200
+  },
+  "limitations": [
+    "owner OAuth consent and authorized ChatGPT tool invocation not yet completed",
+    "refresh token grant advertised, offline_access not advertised; actual refresh untested",
+    "D2-R2 public hostname test is not a separate external network penetration test",
+    "independent FRP without Tailscale not implemented",
+    "host administration backend not installed on H04",
+    "cold reboot and native 1Panel Compose import pending",
+    "independent code review pending"
+  ],
+  "secret_values_included": false
+}
