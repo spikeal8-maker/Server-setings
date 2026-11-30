@@ -1,0 +1,12 @@
+# Dedicated AI MCP via H03 (H04 -> H03 FRP)
+ 
+Scope: new private transport only. Existing H03 FRPS, school services, MCP plugins, Docker daemon, DNS, routers, firewall, and OpenResty are untouched. User requested H03 ingress on 2026-11-30.
+ 
+* H04 asa-ai-server 100.107.107.119: existing OAuth gateway at 127.0.0.1:39450 and 1Panel MCP at 39443. 
+* H03 admins-MS-7D22: separate Compose project asa-ai-frp-h03, FRPS control on 100.75.149.26:7001 and only proxy port 127.0.0.1:39460.
+* H04 separate Compose project asa-ai-frp-h04, FRPC network host to access local OAuth; no new H04 listener. Both use pinned official FRP v0.71.1 images, nonroot, read-only mount/root filesystem, dropped capabilities, bounded resources/logs, restart policy. Unique CA, client/server certificates (mTLS), separate random token; no reuse of school credentials. Client private key generated on H04; server CA private key never leaves H03. No secrets in repository or logs.
+* Run script without arguments for plan; private integration acceptance after source review: scripts/install-ai-mcp-h03-frp.sh --apply on verified H03 as root. No overwrite of existing project paths, no existing service restart. Source pin and shell syntax validation required. 
+* Acceptance: local H03 loopback OAuth discovery returns resource/issuer for https://ai-mcp.asa-lab.ru, missing/invalid token returns 401. Confirm two new containers, existing endpoints unaffected, reconnection. Stop only named new projects for rollback; retain runtime state for diagnosis.
+* Next stage: public A record ai-mcp.asa-lab.ru -> 94.29.44.211 through authoritative Selectel DNS; 1Panel-managed HTTPS reverse proxy to H03 loopback 39460; preserve Host and trusted forwarded proto, streaming/no buffering. Do not expose raw 39443, 39450 or 39460. Do not publish plain HTTP OAuth; require TLS, metadata, negative-auth and owner OAuth/tool call. No public admin panel publication.
+* The private FRP stage depends on Tailscale. WAN-independent FRP needs a separately validated public control endpoint/NAT/firewall and authenticated transport. Do not claim independence or actual ChatGPT connection until separately demonstrated.
+* Visibility in 1Panel Docker inventory is not native Compose ownership; import the existing projects, do not launch duplicates. Direct MCP host-admin tooling is a separate capability from official 1Panel MCP and requires separate scoped review.
