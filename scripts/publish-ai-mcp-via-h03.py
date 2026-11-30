@@ -12,6 +12,7 @@ from pathlib import Path
 import socket
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.request
 
@@ -75,6 +76,16 @@ def curl(path, tls=True, invalid=False):
     body, status = out.rsplit("\n", 1)
     return int(status), body
 
+def eventually(check, label):
+    for _ in range(12):
+        try:
+            if check():
+                return
+        except (OSError, ValueError, subprocess.SubprocessError):
+            pass
+        time.sleep(1)
+    raise RuntimeError(label)
+
 def check_metadata(body, field, expected):
     value = json.loads(body).get(field, "")
     need(value.rstrip("/") == expected.rstrip("/"), "OAuth metadata identity mismatch")
@@ -130,11 +141,12 @@ def main():
     api.request("POST", f"/websites/{SITE_ID}/https", https)
     current = api.request("GET",f"/websites/{SITE_ID}/https")
     need(current.get("enable") is True and current.get("httpConfig")=="HTTPToHTTPS", "HTTPS configuration not confirmed")
-    need(curl("/mcp",False)[0] in (301,302,307,308),"HTTP redirect not confirmed")
-    need(curl("/mcp")[0] in (502,503),"TLS sink not confirmed")
+    eventually(lambda: curl("/mcp",False)[0] in (301,302,307,308),"HTTP redirect not confirmed")
+    eventually(lambda: curl("/mcp")[0] in (502,503),"TLS sink not confirmed")
     print("TLS_AND_REDIRECT_PASS")
     try:
         api.request("POST","/websites/proxies/file",{"websiteID":SITE_ID,"name":"root","content":PROXY})
+        eventually(lambda: curl("/.well-known/oauth-authorization-server")[0] == 200, "TLS OAuth reload not confirmed")
         for path, field, expected in (
             ("/.well-known/oauth-authorization-server","issuer",f"https://{DOMAIN}"),
             ("/.well-known/oauth-protected-resource/mcp","resource",f"https://{DOMAIN}/mcp"),
