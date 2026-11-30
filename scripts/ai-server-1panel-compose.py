@@ -20,7 +20,7 @@ import subprocess
 ROOT=Path("/srv/asa-ai")
 CONFIG=ROOT/"config"
 HOST="asa-ai-server"
-NAMES={"asa-gpu-check","asa-ai-models","asa-llama","asa-comfyui"}
+NAMES={"asa-gpu-check","asa-ai-models","asa-llama","asa-comfyui","asa-llama-check"}
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *args, **kwargs):
         return None
@@ -84,7 +84,7 @@ def gpu_probe(profile):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("stage",choices=["status","prep","llama","comfy"])
+    parser.add_argument("stage",choices=["status","prep","llama","comfy","llama-check"])
     parser.add_argument("--apply",action="store_true")
     args=parser.parse_args()
     if socket.gethostname()!=HOST or os.geteuid()!=0: raise RuntimeError("wrong host")
@@ -96,6 +96,10 @@ def main():
     if args.stage=="prep":
         panel.create("asa-gpu-check",gpu_probe(profile),args.apply)
         panel.create("asa-ai-models",(CONFIG/"models.compose.yaml").read_text(),args.apply)
+    elif args.stage=="llama-check":
+        image=profile["llama"]["image"]
+        cfg=f"""name: asa-llama-check\nservices:\n  help:\n    image: {image}\n    platform: linux/amd64\n    command: ["--help"]\n    restart: "no"\n    network_mode: none\n    cap_drop: [ALL]\n    security_opt: ["no-new-privileges:true"]\n"""
+        panel.create("asa-llama-check",cfg,args.apply)
     elif args.stage=="llama":
         cfg=(CONFIG/"llama.compose.yaml").read_text()
         panel.create("asa-llama",cfg,args.apply)
