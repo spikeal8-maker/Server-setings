@@ -1,0 +1,96 @@
+{
+  "date": "2026-11-30T20:44:40Z",
+  "host": "asa-ai-server",
+  "flux": {
+    "profile": "flux2-klein-4b-fp8-izo-v1",
+    "files": [
+      {
+        "path": "diffusion_models/flux-2-klein-4b-fp8.safetensors",
+        "size": 4070624520,
+        "sha256": "97ed34fe0567e436200f2faee3939b88f2b5d99f8af2a4dc16532c4245c0ccb6"
+      },
+      {
+        "path": "text_encoders/qwen_3_4b.safetensors",
+        "size": 4022515168,
+        "sha256": "33607b140dc891e31c36360ecdc95b6fb69ec4f37d658fa2a11b41f5957e002d"
+      },
+      {
+        "path": "vae/flux2-vae.safetensors",
+        "size": 336213556,
+        "sha256": "d64f3a68e1cc4f9f4e29b6e0da38a0204fe9a49f2d4053f0ec1fa1ca02f9c4b5"
+      }
+    ],
+    "preparation": "PASS, both jobs exit0, original sources SHA verified, encoder exactly matches historical hash, 398 F8_E4M3 tensors, no clipping",
+    "catalog": "PASS all three files visible at ComfyUI /models",
+    "generation": "not accepted: test request tool blocked; existing history only two SDXL jobs",
+    "download_source_preserved": true,
+    "derived_encoder_hardlink": true
+  },
+  "cleanup": {
+    "before": 9,
+    "after": 3,
+    "deleted_projects": [
+      "asa-flux-encoder",
+      "asa-flux-download",
+      "asa-llama-check",
+      "asa-ai-models",
+      "asa-gpu-check"
+    ],
+    "deleted_containers": 6,
+    "method": "native 1Panel API /containers/compose/operate delete, withFile false, force false; exit0 and bind-only verified",
+    "evidence_directory": "/var/lib/asa-ai-host-baseline/completed-jobs",
+    "running": [
+      "asa-comfyui-comfyui-1",
+      "asa-llama-llama-1",
+      "asa-ai-frp-h04-frpc-1"
+    ],
+    "docker_images": 6,
+    "reclaimable_images": "177.3MB",
+    "volumes": 0,
+    "disk": "76G used,369G free,18% usage"
+  },
+  "panel": {
+    "version": "2.5.1",
+    "native_website_count": 0,
+    "native_appstore_count": 0,
+    "public_panel": "H03 site14; existing public HTTPS preserved",
+    "apps_catalog_read": "blocked",
+    "openresty": "not installed on H04",
+    "agent": "not installed; no duplicated inference runtime",
+    "terminal": "asa with sudo verified; root SSH key-only; multi-tabs supported; no credential changes"
+  },
+  "thermal": {
+    "initial": {
+      "rtx3090_c": 76,
+      "rtx3060_c": 39,
+      "rtx3090_gpu_pct": 100,
+      "rtx3090_fan_pct": 88
+    },
+    "last": {
+      "rtx3090_c": 72,
+      "rtx3060_c": 39,
+      "cpu_package_c": 55,
+      "nvme_c": 60.85
+    },
+    "limits_w": {
+      "rtx3090": 350,
+      "rtx3060": 170
+    },
+    "gpu_monitoring": "1Panel dashboard direct verified",
+    "cpu_nvme": "Linux hwmon verified; panel custom card not configured"
+  },
+  "operations": {
+    "inventory": "db2482f3c11e4d988ae1ef773bd19c2a",
+    "cleanup": "984e89296c44415eaf02621b9d2cf20f",
+    "catalog": "99a73866ed5a44c49e56dcb6788180a9",
+    "history": "a4e89940003b4de9939b792f8a79b857",
+    "postcleanup": "99de863e6ee64918b61c197777161db3"
+  },
+  "pending": [
+    "real FLUX inference and ASA Lab end-to-end generation",
+    "native OpenResty/app catalog and actual site registration with private access; do not expose raw AI APIs",
+    "agent selection and least-privilege deployment, reuse existing llama.cpp",
+    "terminal profiles and dashboard settings",
+    "separate security hardening including MFA"
+  ]
+}
