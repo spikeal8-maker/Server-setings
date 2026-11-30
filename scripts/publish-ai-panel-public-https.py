@@ -47,12 +47,16 @@ def restore(saved):
 v=values()
 assert v["ComplexityVerification"]=="Enable"
 if MODE=="prepare":
-    assert not state.exists() and not state.is_symlink()
-    assert len(v["SecurityEntrance"])>=5
-    new=secrets.token_hex(24)
-    saved={"previous_entrance":v["SecurityEntrance"],"previous_noauth":v["NoAuthSetting"],"entrance":new}
-    os.umask(0o077)
-    with state.open("x") as f:json.dump(saved,f)
+    assert not state.is_symlink() and len(v["SecurityEntrance"])>=5
+    if state.exists():
+        saved=json.loads(state.read_text())
+        assert v["SecurityEntrance"]==saved["previous_entrance"] and v["NoAuthSetting"]==saved["previous_noauth"]
+        new=saved["entrance"]
+    else:
+        new=secrets.token_hex(24)
+        saved={"previous_entrance":v["SecurityEntrance"],"previous_noauth":v["NoAuthSetting"],"entrance":new}
+        os.umask(0o077)
+        with state.open("x") as f:json.dump(saved,f)
     try:
         update("NoAuthSetting","404")
         update("SecurityEntrance",new)
@@ -156,11 +160,17 @@ def main():
     if args.stage=="prepare":
         require("allow 100.96.255.113;" in current and "deny all;" in current,"not staged private proxy")
         os.umask(0o077)
-        STATE.mkdir(mode=0o700,parents=False,exist_ok=False)
-        (STATE/"prior-proxy.conf").write_text(current)
+        require(not STATE.is_symlink(),"unsafe rollback directory")
+        STATE.mkdir(mode=0o700,parents=False,exist_ok=True)
+        prior=STATE/"prior-proxy.conf"
+        if prior.exists():require(prior.read_text()==current,"existing rollback snapshot differs")
+        else:prior.write_text(current)
         entry=remote("prepare")
         try:
-            apply(a,proxy(m,entry));verify(entry,True)
+            print("H04_NATIVE_ENTRANCE_PASS",flush=True)
+            apply(a,proxy(m,entry))
+            print("H03_PROXY_UPDATE_PASS",flush=True)
+            verify(entry,True)
         except BaseException:
             apply(a,current)
             remote("rollback")
@@ -183,5 +193,7 @@ def main():
 if __name__=="__main__":
     try:main()
     except Exception as e:
-        print("FAILED",type(e).__name__,file=sys.stderr)
+        safe=str(e) if isinstance(e,RuntimeError) else type(e).__name__
+        safe=re.sub(r"[a-f0-9]{32,}","[redacted]",safe)
+        print("FAILED",safe,file=sys.stderr)
         sys.exit(1)
