@@ -1,0 +1,63 @@
+{
+  "snapshot_date": "2026-11-30T12:51:04+03:00",
+  "scope": "existing test Linux host; two local outbound management tunnels only",
+  "status": "APPLIED_IMMEDIATE_CHECKS_PASS",
+  "evidence": {
+    "systemd_version": 255,
+    "ethernet_link_down_events_30d": 60,
+    "eee_enabled": true,
+    "physical_root_cause": "not isolated; carrier loss confirmed",
+    "previous_keepalive_seconds": [
+      60,
+      75
+    ],
+    "canary": {
+      "attempts": [
+        "STOP: invalid socket filter and process exit",
+        "STOP: wrong local service account, strict host verification correctly refused",
+        "PASS: actual service account, expected HTTP 404 and 200"
+      ],
+      "live_service_interrupted_by_canary": false
+    },
+    "new_policy": {
+      "connect_timeout_seconds": 15,
+      "server_alive_interval_seconds": 30,
+      "server_alive_count_max": 4,
+      "restart_initial_seconds": 5,
+      "restart_steps": 4,
+      "restart_max_seconds": 60,
+      "start_limit_interval_seconds": 0
+    },
+    "apply": {
+      "exit_code": 0,
+      "backup_created": true,
+      "original_units_digest_verified": true,
+      "unit_verify_exit_zero": true,
+      "unit_verify_warnings": "pre-existing 1Panel StartLimitIntervalSec placed in Service section, ignored",
+      "management_http": 404,
+      "authenticated_gateway_unauthenticated_http": 401,
+      "hardware_management_http": 200,
+      "both_enabled": true,
+      "both_active": true,
+      "post_manual_restart_counters": [
+        0,
+        0
+      ],
+      "base_services_active": [
+        "1Panel core",
+        "1Panel agent",
+        "Docker",
+        "Tailscale",
+        "OpenSSH"
+      ]
+    }
+  },
+  "limitations": [
+    "counter zero is new baseline after intentional restart, not proof of stability",
+    "no Ethernet configuration changes, remote target changes, or artificial outage",
+    "provider monitor still reports unavailable GPU services; not suppressed",
+    "24–72h comparison, reboot, independent fallback route, and GPU host acceptance not run",
+    "no independent review yet"
+  ],
+  "secret_values_included": false
+}
