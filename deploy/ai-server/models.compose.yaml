@@ -1,7 +1,7 @@
 name: asa-ai-models
 services:
   model-download:
-    image: pytorch/pytorch@sha256:7b324d212a4450795b49edba9949b7cdc72429148a64e974334bfe5774d51385
+    image: python@sha256:4a68d3169325c47e1bafbb86425220f03fbdff6f079a419e8d39407183288217
     platform: linux/amd64
     restart: "no"
     user: "10001:10001"
