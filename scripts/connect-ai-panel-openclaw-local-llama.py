@@ -40,14 +40,14 @@ def main():
     r=get("/apps/installed/params/2")
     need(r["appKey"]=="openclaw" and r["name"]==NAME and r["containerName"]==NAME and not r["allowPort"],"wrong native app")
     s=r["dockerCompose"]; graph=yaml.safe_load(s)
-    need(set(graph["services"])=={"openclaw"},"unexpected service")
-    networks=graph["services"]["openclaw"]["networks"]
+    need(set(graph["services"])=={NAME},"unexpected service")
+    networks=graph["services"][NAME]["networks"]
     need(networks==["1panel-network"],"unexpected agent network configuration")
     need(set(graph["networks"])=={"1panel-network"},"unexpected root networks")
     params={x["key"]:x["value"] for x in r["params"]}
     # Preserve the existing locally generated gateway token; do not log it.
     need(params["BASE_URL"]==OLD and params["API_KEY"]=="local-llamacpp" and len(params["OPENCLAW_GATEWAY_TOKEN"])>=16,"unexpected agent parameters")
-    graph["services"]["openclaw"]["networks"]={"1panel-network":{"gw_priority":1},NETWORK:{"gw_priority":0}}
+    graph["services"][NAME]["networks"]={"1panel-network":{"gw_priority":1},NETWORK:{"gw_priority":0}}
     graph["networks"][NETWORK]={"external":True,"name":NETWORK}
     # Change only the agent network and keep every existing app parameter.
     req={"installId":2,"params":params,"advanced":True,"containerName":NAME,"allowPort":False,"specifyIP":"127.0.0.1","restartPolicy":"unless-stopped","cpuQuota":2,"memoryLimit":3,"memoryUnit":"G","pullImage":False,"editCompose":True,"dockerCompose":yaml.safe_dump(graph,sort_keys=False,allow_unicode=True)}
