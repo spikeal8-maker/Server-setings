@@ -42,19 +42,9 @@ if [[ -f $list ]]; then cmp -s "$tmp/nvidia.list" "$list" || { echo EXISTING_LIS
 else install -m 0644 "$tmp/nvidia.list" "$list"; fi
 apt-get update -o Acquire::Retries=2
 apt-get -y --no-install-recommends --no-remove install nvidia-container-toolkit
-backup=/var/lib/asa-ai-host-baseline
-install -d -m 0700 "$backup"
-if [[ -f /etc/docker/daemon.json ]]; then
-    [[ ! -L /etc/docker/daemon.json ]] || exit 78
-    if [[ ! -f $backup/docker-daemon.json.before-nvidia ]]; then
-        install -m 0600 /etc/docker/daemon.json "$backup/docker-daemon.json.before-nvidia"
-    fi
-    cp /etc/docker/daemon.json "$tmp/daemon.json"
-else printf '{}\n' > "$tmp/daemon.json"; fi
-nvidia-ctk runtime configure --runtime=docker --config="$tmp/daemon.json"
-dockerd --validate --config-file="$tmp/daemon.json"
-install -d -m 0755 /etc/docker
-install -m 0644 "$tmp/daemon.json" /etc/docker/daemon.json
+# Docker Engine 29 supports native CDI. The toolkit's systemd refresh units
+# regenerate the CDI device spec at boot. Do not edit daemon.json or restart Docker.
+systemctl is-enabled nvidia-cdi-refresh.path nvidia-cdi-refresh.service
 dpkg-query -W -f='${Package} ${Version}\n' nvidia-driver-580-server-open nvidia-utils-580-server nvidia-container-toolkit
 systemctl is-active tailscaled docker 1panel-core 1panel-agent server-settings-1panel-mcp asa-ai-mcp-oauth-gateway
-echo NVIDIA_HOST_PACKAGES_STAGED_REBOOT_AND_GPU_VALIDATION_REQUIRED
+echo NVIDIA_HOST_PACKAGES_STAGED_CDI_REBOOT_AND_GPU_VALIDATION_REQUIRED
