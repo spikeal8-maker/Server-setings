@@ -1,0 +1,23 @@
+name: asa-flux-encoder
+services:
+  convert:
+    image: asa-comfyui:0.46.0-cu128-a277b5b
+    pull_policy: never
+    platform: linux/amd64
+    restart: "no"
+    user: "10001:10001"
+    cpus: 2.0
+    mem_limit: 16g
+    environment:
+      PYTHONUNBUFFERED: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+      CUDA_VISIBLE_DEVICES: ""
+    entrypoint: ["python", "-u", "/config/convert-flux-encoder.py"]
+    volumes:
+      - /srv/asa-ai/config:/config:ro
+      - /srv/asa-ai/models:/models
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "5"}
