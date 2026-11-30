@@ -1,11 +1,11 @@
 name: asa-llama
 services:
   llama:
-    image: ${ASA_LLAMA_IMAGE:?resolve and verify official server-cuda image digest}
+    image: ghcr.io/ggml-org/llama.cpp@sha256:9657fea0d58c2019f01c090d587ea6cdb42488e2699f58954209c00a6a588d9f
     platform: linux/amd64
     restart: unless-stopped
     devices:
-      - "nvidia.com/gpu=${ASA_GPU_3090_UUID:?resolve RTX 3090 UUID from nvidia-smi and CDI}"
+      - "nvidia.com/gpu=GPU-35731bea-a468-e491-1627-5fa90aff0535"
     ports:
       - "127.0.0.1:8080:8080"
     volumes:
@@ -41,8 +41,6 @@ services:
       - f16
       - --spec-draft-type-v
       - f16
-      - --load-mode
-      - none
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     logging:
