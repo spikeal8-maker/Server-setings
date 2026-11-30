@@ -55,7 +55,7 @@ class Panel:
         data=self.post("/containers/compose/search",{"page":1,"pageSize":100,"name":"","orderBy":"created_at","order":"null"}) or {}
         rows=data.get("items") or []
         if int(data.get("total",0))>len(rows): raise RuntimeError("compose inventory incomplete")
-        return [{"name":r.get("name"),"path":r.get("path"),"createdBy":r.get("createdBy"),"status":r.get("status"),"containers":[{"name":c.get("name"),"state":c.get("state")} for c in r.get("containers",[])]} for r in rows]
+        return [{"name":r.get("name"),"path":r.get("path"),"createdBy":r.get("createdBy"),"status":r.get("status"),"containers":[{"name":c.get("name"),"state":c.get("state")} for c in (r.get("containers") or [])]} for r in rows]
     def create(self,name,compose,apply):
         if name not in NAMES or not compose.startswith("name: "+name+"\n"):
             raise RuntimeError("unexpected project identity")
