@@ -130,7 +130,7 @@ def request(path,tls=True,method="GET",body=None):
     require(p.returncode==0,"HTTPS check failed")
     data,status=p.stdout.rsplit("\n",1)
     return int(status),data
-def verify(entry,staged):
+def verify_once(entry,staged):
     for _ in range(12):
         try:
             code,html=request("/"+entry)
@@ -152,6 +152,16 @@ def verify(entry,staged):
         time.sleep(1)
     else: raise RuntimeError("delivery route unexpected status="+str(status))
     print("TLS_LOGIN_PAGE_PASS ROOT_404 OLD_ENTRY_404 ANONYMOUS_API_DENIED HTTP_REDIRECT_PASS",flush=True)
+
+def verify(entry,staged):
+    for attempt in range(3):
+        try:
+            time.sleep(3)
+            verify_once(entry,staged)
+            return
+        except RuntimeError as exc:
+            if attempt==2:raise
+            print("RETRY_VERIFY_AFTER_RELOAD",attempt+1,flush=True)
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
