@@ -1,0 +1,56 @@
+{
+  "date": "2026-11-30",
+  "host": "asa-ai-server",
+  "scope": "ASA Lab IZO FP8 recipe and live llama.cpp reasoning capability",
+  "flux": {
+    "profile": "flux2-klein-4b-fp8-izo-v1",
+    "initial_catalog": "empty diffusion_models, only SDXL checkpoint present",
+    "download": {
+      "project": "asa-flux-download",
+      "native_panel_task": "85902799-f9ca-4df3-b9cb-1bd765cc0aa1",
+      "operation": "0c4faae51e5545958b3e82708337172f",
+      "status": "submitted; running at last verified read",
+      "source": "profiles/flux-model-profile.json"
+    },
+    "encoder": {
+      "project": "asa-flux-encoder",
+      "native_panel_task": "acb9c8b5-51e9-441b-9d1e-dedf29b49fec",
+      "operation": "a1fc370584be47d39a7e505c7b0c11be",
+      "status": "submitted; waiting for fully published source weights, then checks hashes and converts CPU-only",
+      "source": "deploy/ai-server/flux-encoder.compose.yaml"
+    },
+    "last_verified": "2026-11-30T20:32:25Z",
+    "evidence": "b9dcdb0cbdd146f2acf52f2d9f6706e3",
+    "last_download_log": "VAE verified, BF16 Qwen encoder at 2684354560 bytes; conversion waiting",
+    "generation": "not tested",
+    "later_readback": "tool blocked; final completion unverified"
+  },
+  "reasoning": {
+    "model": "qwen3.8:27b",
+    "context": 120064,
+    "metadata_endpoint": "/props",
+    "supports_reasoning_effort": true,
+    "levels": [
+      "low",
+      "medium",
+      "xhigh"
+    ],
+    "rejected": [
+      "minimal",
+      "high",
+      "max"
+    ],
+    "boolean_modes": "previous actual generation test PASS",
+    "per_effort_generation": "not tested; template probe blocked",
+    "app_gap": "ASA Lab discovery ignores chat_template_caps; requestBody and settings omit reasoning controls",
+    "existing_issue": "https://github.com/spikeal8-maker/asa-lab/issues/1333#issuecomment-7291106872",
+    "production_changes": false
+  },
+  "limitations": [
+    "No ASA Lab production profile changed by assistant",
+    "No full FLUX inference or VRAM acceptance yet",
+    "Do not expose raw ComfyUI or model endpoints publicly",
+    "No app code edits until canonical repo preflight; connector returned empty current.yaml"
+  ],
+  "secrets_included": false
+}
