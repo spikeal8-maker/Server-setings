@@ -1,0 +1,112 @@
+{
+  "date": "2026-11-30T20:55:28+03:00",
+  "host": "asa-ai-server",
+  "scope": "H-04 only",
+  "hardware": {
+    "driver": "580.178.04",
+    "secure_boot": "enabled",
+    "toolkit": "1.20.2-1",
+    "gpus": [
+      {
+        "name": "RTX 3090",
+        "uuid": "GPU-35731bea-a468-e491-1627-5fa90aff0535",
+        "assigned": "asa-llama"
+      },
+      {
+        "name": "RTX 3060",
+        "uuid": "GPU-dfb7a102-a9e5-7bce-44b9-b7071a9f7d0a",
+        "assigned": "asa-comfyui"
+      }
+    ],
+    "cdi_probe": "PASS 2/2"
+  },
+  "panel": {
+    "version": "2.5.1",
+    "native_compose": [
+      "asa-llama",
+      "asa-comfyui"
+    ],
+    "compose_root": "/opt/1panel/docker/compose",
+    "mcp": "https://ai-mcp.asa-lab.ru/mcp",
+    "mcp_after_agent_restart": "code 200"
+  },
+  "llama": {
+    "model": "qwen3.8:27b",
+    "format": "Q4_K_M",
+    "ctx": 120064,
+    "parallel": 1,
+    "vision": "PASS",
+    "mtp": "draft-mtp",
+    "short_test": {
+      "tokens": 128,
+      "tokens_per_second": 98.9043,
+      "draft_tokens": 142,
+      "accepted": 91
+    },
+    "image": "ghcr.io/ggml-org/llama.cpp@sha256:9657fea0d58c2019f01c090d587ea6cdb42488e2699f58954209c00a6a588d9f",
+    "url": "http://100.107.107.119:8080/v1"
+  },
+  "comfyui": {
+    "version": "0.46.0",
+    "model": "SDXL Base 1.0",
+    "image_id": "sha256:95b1e86107d14c9a24b9586937e978df93190c642f3a811103bdfe976071bfe4",
+    "test": {
+      "size": "1024x1024",
+      "steps": 12,
+      "seconds": 16.13,
+      "png_bytes": 906934,
+      "concurrent_llama": "Москва",
+      "gpu_load_percent": 100
+    },
+    "url": "http://100.107.107.119:8188",
+    "custom_nodes": "disabled"
+  },
+  "models": {
+    "sha256_verified": "3/3",
+    "storage": "/srv/asa-ai/models"
+  },
+  "reboot": {
+    "operation": "bf2aa3eee92c40d18f66c65695af36b3",
+    "readback": "0137450bb52e47798884c4a2005326ed",
+    "both_apps": "running; llama healthy; both API HTTP 200",
+    "frpc": "running",
+    "tailnet_serve": "restored"
+  },
+  "security": {
+    "ufw": "active, default deny incoming",
+    "regression": "1Panel restored overly broad whitelist at reboot",
+    "fix": "native whitelist update/delete; removed obsolete ANY UFW rules",
+    "sources": [
+      "192.168.1.0/24",
+      "100.64.0.0/10",
+      "fd7a:115c:a1e0::/48"
+    ],
+    "ports": [
+      22,
+      19192
+    ],
+    "fix_operation": "e55b947c4b6748f391428af7cdfee27d",
+    "post_agent_restart": "9dfbf327e6f046c9ace5e18711ff9118",
+    "agent_restart": "PASS: no global allow rules for admin/HTTP ports; HTTP 200 llama, comfy, panel; direct MCP code 200",
+    "app_ports": "loopback + private Tailscale TCP Serve; no Funnel",
+    "api_auth": "no API keys; restricted to trusted Tailnet",
+    "full_reboot_after_whitelist_fix": "not performed"
+  },
+  "pending": [
+    "ai-panel.asa-lab.ru DNS A 94.29.44.211 TTL300, protected HTTPS reverse proxy and MFA",
+    "private HTTPS Serve requires owner approval",
+    "independent public/remote security audit and independent FRP route",
+    "sustained full-context/multiuser benchmarking",
+    "automatic backup and laptop/physical relocation verification",
+    "independent PR review; not merged"
+  ],
+  "evidence": {
+    "cdi": "eb7381a2970d44e0b0c817bb2f4dd907",
+    "weights": "e14e0fc490d44b21a2465c15e9aa7383",
+    "llama": "a33702f501104bd184fd9d03529b0c21",
+    "comfy": "ba5cc11b08064cc28f47de9036939c89",
+    "tailnet_llama": "8d4fb1b8e45b40be9ac0991efa5188dc",
+    "tailnet_comfy": "27debbf89b684efdbf52983014e900e4"
+  },
+  "spreadsheet": "https://docs.google.com/spreadsheets/d/12VHlK1sko6g8T_xn_13jjQd_USFkW7tlV73yMRhAjwE/edit#gid=518"
+}
