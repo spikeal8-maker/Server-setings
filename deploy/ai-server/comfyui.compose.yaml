@@ -1,0 +1,36 @@
+name: asa-comfyui
+services:
+  comfyui:
+    image: ${ASA_COMFYUI_IMAGE:?use the tested locally built and recorded ComfyUI image}
+    platform: linux/amd64
+    restart: unless-stopped
+    devices:
+      - "nvidia.com/gpu=${ASA_GPU_3060_UUID:?resolve RTX 3060 UUID from nvidia-smi and CDI}"
+    ports:
+      - "127.0.0.1:8188:8188"
+    volumes:
+      - /srv/asa-ai/models/comfyui:/opt/ComfyUI/models:ro
+      - /srv/asa-ai/comfyui/input:/data/input
+      - /srv/asa-ai/comfyui/output:/data/output
+      - /srv/asa-ai/comfyui/user:/data/user
+      - /srv/asa-ai/comfyui/temp:/data/temp
+    command:
+      - --listen
+      - 0.0.0.0
+      - --port
+      - "8188"
+      - --normalvram
+      - --disable-all-custom-nodes
+      - --input-directory
+      - /data/input
+      - --output-directory
+      - /data/output
+      - --user-directory
+      - /data/user
+      - --temp-directory
+      - /data/temp
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "5"}
