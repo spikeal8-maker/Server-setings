@@ -1,0 +1,36 @@
+{
+  "date": "2026-11-30",
+  "scope": "H03/H04 isolated AI MCP route",
+  "source": "live H03 MCP admin operations and 1Panel API",
+  "resume_source": "64cd087bbda721376a4bf9b34d4fca6ff0b72156",
+  "private_operation": "0bdac639360a4888af430eeb5653bcea",
+  "checks": {
+    "frpc_config": "PASS",
+    "frps_config": "PASS",
+    "private_frp_oauth": "PASS",
+    "missing_bearer_http": 401,
+    "invalid_bearer_http": 401,
+    "authorization_metadata": 200,
+    "resource_metadata": 200,
+    "frps_control": "100.75.149.26:7001",
+    "frps_proxy": "127.0.0.1:39460",
+    "server_container": "asa-ai-frp-h03-frps-1",
+    "client_container": "asa-ai-frp-h04-frpc-1",
+    "original_frps": "up 3 weeks",
+    "site_id": 13,
+    "sink_http": 502,
+    "dns": "ABSENT",
+    "existing_local_sni_tls": "PASS",
+    "existing_asa_readiness": 200
+  },
+  "limitations": [
+    "public HTTPS",
+    "external ingress",
+    "OAuth tool discovery",
+    "independent FRP without Tailscale",
+    "cold reboot",
+    "native 1Panel Compose import",
+    "independent review"
+  ],
+  "secret_values_included": false
+}
