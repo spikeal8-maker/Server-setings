@@ -51,9 +51,9 @@ openssl rand -hex 32 > "$H03_DIR/runtime/auth.token"
 tar -C "$H03_DIR/runtime" -cf - ca.crt client.crt auth.token | ssh04 'sudo -n tar -xf - -C /srv/asa-ai-frp-h04/runtime --no-same-owner --no-same-permissions'
 rm "$H03_DIR/runtime/client.crt"
 cat > "$H03_DIR/runtime/frps.toml" <<'EOF'
-bindAddr = "0.0.0.0"
+bindAddr = "100.75.149.26"
 bindPort = 7001
-proxyBindAddr = "0.0.0.0"
+proxyBindAddr = "127.0.0.1"
 allowPorts = [{ single = 39460 }]
 auth.method = "token"
 auth.tokenSource.type = "file"
@@ -78,9 +78,7 @@ services:
     security_opt: ["no-new-privileges:true"]
     pids_limit: 64
     mem_limit: 128m
-    ports:
-      - "100.75.149.26:7001:7001/tcp"
-      - "127.0.0.1:39460:39460/tcp"
+    network_mode: host
     volumes:
       - "$H03_DIR/runtime:/run/frp:ro"
     logging:
