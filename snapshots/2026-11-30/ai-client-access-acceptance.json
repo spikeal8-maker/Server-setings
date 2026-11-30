@@ -1,0 +1,95 @@
+{
+  "date": "2026-11-30",
+  "scope": "H-04 AI private panel HTTPS and owner Windows clients",
+  "panel": {
+    "domain": "ai-panel.asa-lab.ru",
+    "dns": "94.29.44.211",
+    "site": 14,
+    "certificate": 13,
+    "expiry": "2027-02-28T17:15:36Z",
+    "auto_renew": true,
+    "upstream": "http://100.107.107.119:19192",
+    "allowed_peers": [
+      "127.0.0.1",
+      "100.75.149.26",
+      "100.96.255.113",
+      "100.98.113.107"
+    ],
+    "private_tls_d2": 200,
+    "private_tls_laptop": 200,
+    "public_wan_d2": 403,
+    "public_wan_laptop": "timeout",
+    "mfa": "disabled",
+    "route": "H03 private Tailscale reverse proxy, no public admin login",
+    "script_commit": "646fb16a1bc4dcb2a3de53c7461bfb9abda71c62",
+    "activation_operation": "b9cb283e9e4f49b381bb1c201716a447"
+  },
+  "clients": [
+    {
+      "name": "D2-R2",
+      "tailscale": "100.96.255.113",
+      "service_start": "Automatic",
+      "config": "~/.config/opencode/opencode.jsonc",
+      "version": "2.4.3",
+      "previous_base": "http://192.168.1.10:8080/v1",
+      "direct_inference": "ASA_OK",
+      "shortcut": "ASA AI Panel (HTTPS).lnk",
+      "standalone_cli": "stalled; only test child stopped"
+    },
+    {
+      "name": "Ali_Robs",
+      "tailscale": "100.98.113.107",
+      "service_start": "Automatic",
+      "uboost_tunnel": "up",
+      "config": "~/.config/opencode/opencode.json",
+      "version": "2.4.2",
+      "previous_base": "http://100.121.41.79:8080/v1",
+      "direct_inference": "ASA_OK",
+      "shortcut": "ASA AI Panel (HTTPS).lnk",
+      "standalone_cli": "stalled; only test child stopped",
+      "legacy_ollama_log": "ECONNREFUSED localhost:11434"
+    }
+  ],
+  "opencode": {
+    "provider": "asa-llamacpp",
+    "model": "qwen3.8-27b",
+    "modelID": "qwen3.8:27b",
+    "baseURL": "http://100.107.107.119:8080/v1",
+    "context": 120064,
+    "output": 8192,
+    "original_config_backups": true,
+    "other_providers_and_credentials": "preserved",
+    "active_sessions": "not restarted",
+    "gui_inference": "not verified"
+  },
+  "comfy": {
+    "url": "http://100.107.107.119:8188",
+    "queue": {
+      "model": "SDXL",
+      "width": 512,
+      "height": 512,
+      "steps": 8,
+      "distinct_test_client_ids": 2,
+      "active": 1,
+      "pending": 1,
+      "execution_seconds": [
+        11.28,
+        2.11
+      ],
+      "total_seconds": 14.48,
+      "result": "FIFO_SERIAL_TEST=PASS"
+    },
+    "candidate": "FLUX.2 Klein 4B FP8; not installed or GPU-tested",
+    "quotas": "not implemented"
+  },
+  "limitations": [
+    "School PC not connected to RDC; not modified",
+    "No public independent fallback for inference or admin UI",
+    "No MFA enrollment",
+    "No application-level user quotas",
+    "No full OpenCode application inference acceptance",
+    "No claim of FLUX fit until benchmark"
+  ],
+  "spreadsheet": "https://docs.google.com/spreadsheets/d/12VHlK1sko6g8T_xn_13jjQd_USFkW7tlV73yMRhAjwE/edit#gid=518",
+  "secret_values_included": false
+}
