@@ -21,7 +21,12 @@
     "sink_http": 502,
     "dns": "ABSENT",
     "existing_local_sni_tls": "PASS",
-    "existing_asa_readiness": 200
+    "existing_asa_readiness": 200,
+    "client_cert_missing": "REJECTED_TLS_ALERT_116",
+    "new_frpc_restart_reconnect": "PASS attempt 2",
+    "resource_after_restart": "PASS",
+    "frps_restart_policy": "unless-stopped",
+    "frps_nonroot": "65532:65532"
   },
   "limitations": [
     "public HTTPS",
@@ -32,5 +37,6 @@
     "native 1Panel Compose import",
     "independent review"
   ],
-  "secret_values_included": false
+  "secret_values_included": false,
+  "reconnect_operation": "7d46fe5a230a4967a9c341e215353bc2"
 }
