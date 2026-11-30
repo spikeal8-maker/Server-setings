@@ -1,0 +1,19 @@
+name: asa-ai-models
+services:
+  model-download:
+    image: pytorch/pytorch@sha256:7b324d212a4450795b49edba9949b7cdc72429148a64e974334bfe5774d51385
+    platform: linux/amd64
+    restart: "no"
+    user: "10001:10001"
+    environment:
+      PYTHONUNBUFFERED: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+    entrypoint: ["python", "-u", "/config/download-ai-models.py"]
+    volumes:
+      - /srv/asa-ai/config:/config:ro
+      - /srv/asa-ai/models:/models
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "5"}
