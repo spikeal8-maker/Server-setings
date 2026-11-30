@@ -2,10 +2,7 @@ name: asa-comfyui
 services:
   comfyui:
     image: asa-comfyui:0.46.0-cu128-a277b5b
-    build:
-      context: /srv/asa-ai/build/comfyui
-      dockerfile: Dockerfile
-    pull_policy: build
+    pull_policy: never
     platform: linux/amd64
     restart: unless-stopped
     devices:
