@@ -99,6 +99,20 @@ def proxy(m,entry=None):
     s=m.proxy_content(True)
     require(s.startswith("location / {") and s.count("proxy_pass http://127.0.0.1:19192;")==1,"base template changed")
     s=s.replace("location / {","location ^~ / {",1).replace("proxy_pass http://127.0.0.1:19192;",f"proxy_pass {UPSTREAM};",1)
+    # Installed H03 publisher can be older than the GitHub version. Normalize
+    # these two browser-readable cookies before publication, not all cookies.
+    cookie_override = '    set $asa_panel_request_cookie $http_cookie;\n    if ($uri = /api/v2/core/auth/setting) {\n        set $asa_panel_request_cookie "";\n    }\n    proxy_set_header Cookie $asa_panel_request_cookie;\n'
+    key_flags = "    proxy_cookie_flags panel_public_key secure nohttponly samesite=lax;\n"
+    csrf_flags = "    proxy_cookie_flags pcsrftoken secure nohttponly samesite=lax;\n"
+    fallback = "    proxy_cookie_flags ~ secure httponly samesite=lax;"
+    require(s.count(fallback)==1,"unexpected cookie rule")
+    if "$asa_panel_request_cookie" not in s:
+        s=s.replace("    proxy_http_version 1.1;\n","    proxy_http_version 1.1;\n"+cookie_override,1)
+    else:
+        require(cookie_override in s,"unexpected cookie override")
+    for flag in (key_flags,csrf_flags):
+        if flag not in s:s=s.replace(fallback,flag+fallback,1)
+    require(s.index(key_flags)<s.index(fallback) and s.index(csrf_flags)<s.index(fallback),"wrong cookie rule order")
     if entry:
         require(re.fullmatch(r"[a-f0-9]{48}",entry),"invalid entrance")
         private='    set $asa_owner_link "$remote_addr:$uri";\n'
