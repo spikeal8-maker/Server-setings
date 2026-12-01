@@ -3,7 +3,7 @@
 Existing websites, tunnel, firewall, DNS, routers and school servers are not changed.
 No secrets in output, Git, argv or API request bodies. New site stays a sink on failure.
 """
-import argparse, importlib.util, io, json, os, re, secrets, socket, subprocess, sys, tarfile, time, uuid
+import argparse, hashlib, importlib.util, io, json, os, re, secrets, socket, stat, subprocess, sys, tarfile, time, tomllib, uuid
 from pathlib import Path
 
 H03="admins-MS-7D22"
@@ -104,11 +104,14 @@ def vhost(p,site):
     return d["content"]
 def proxy_set(p,site,content):
     call(p,"/websites/proxies/file",{"websiteID":site,"name":"root","content":content})
-def checked_preflight(p):
+def checked_preflight(p, resume=False):
     need(os.geteuid()==0 and socket.gethostname()==H03,"wrong H03 identity")
     need(h04("hostname").strip()==H04.encode(),"wrong H04 identity")
-    need(not EDGE.exists() and not EDGE.is_symlink(),"existing edge state")
-    h04(f"sudo -n test ! -e {CLIENT} && sudo -n test ! -L {CLIENT}")
+    if not resume:
+        need(not EDGE.exists() and not EDGE.is_symlink(),"existing edge state")
+        h04(f"sudo -n test ! -e {CLIENT} && sudo -n test ! -L {CLIENT}")
+    else:
+        need(not (EDGE/"site-id.txt").exists(),"site stage already started")
     need(not any(x.get("primaryDomain")==DOMAIN or x.get("alias")==DOMAIN for x in sites(p)),"site already exists")
     need(not any(x.get("name")==EDGE_NAME for x in compose_rows(p)),"edge project already exists")
     listeners=run(["ss","-lntH"]).decode()
@@ -178,8 +181,51 @@ remotePort = 39461
     h04(f"sudo -n tar -xf - -C {CLIENT}/runtime --no-same-owner --no-same-permissions",b.getvalue())
     for item in [runtime,*runtime.iterdir()]:
         os.chown(item,65532,65532);os.chmod(item,0o700 if item.is_dir() else 0o600)
-    h04(f"sudo -n chown -R 65532:65532 {CLIENT}/runtime && sudo -n chmod 0700 {CLIENT}/runtime && sudo -n chmod 0600 {CLIENT}/runtime/*")
+    h04(f"sudo -n chown -R 65532:65532 {CLIENT}/runtime && sudo -n chmod 0700 {CLIENT}/runtime && sudo -n sh -c 'chmod 0600 {CLIENT}/runtime/*'")
     print("SCOPED_CERTIFICATES_AND_CONFIGS_READY",flush=True)
+def validate_material():
+    """Only resume the exact pre-edge material state; no overwrite or key regeneration."""
+    def check_path(p,uid,mode,directory=False):
+        s=p.lstat()
+        need(not p.is_symlink() and (stat.S_ISDIR(s.st_mode) if directory else stat.S_ISREG(s.st_mode)) and s.st_uid==uid and s.st_gid==uid and stat.S_IMODE(s.st_mode)==mode,"unsafe stage metadata")
+    check_path(EDGE,0,0o700,True)
+    check_path(EDGE/"ca",0,0o700,True)
+    check_path(EDGE/"runtime",65532,0o700,True)
+    ca=EDGE/"ca"
+    for name in ("ca.crt","ca.key","client.crt","client.csr","server.crt","server.key","server.csr"):
+        check_path(ca/name,0,0o600)
+    for name in ("auth.token","frps.toml"):
+        check_path(EDGE/"runtime"/name,65532,0o600)
+    for role,filename in (("sslserver","server.crt"),("sslclient","client.crt")):
+        run(["openssl","verify","-CAfile",str(ca/"ca.crt"),"-purpose",role,str(ca/filename)])
+    need(run(["openssl","x509","-in",str(ca/"server.crt"),"-noout","-checkhost",DOMAIN]).decode().find("does match")>=0,"wrong server cert hostname")
+    need(run(["openssl","x509","-in",str(ca/"server.crt"),"-pubkey","-noout"])==run(["openssl","pkey","-in",str(ca/"server.key"),"-pubout"]),"server cert key mismatch")
+    cfg=tomllib.loads((EDGE/"runtime"/"frps.toml").read_text())
+    need(cfg.get("bindAddr")=="127.0.0.1" and cfg.get("bindPort")==7002 and cfg.get("proxyBindAddr")=="127.0.0.1" and cfg.get("allowPorts")==[{"single":39461}] and cfg.get("auth",{}).get("method")=="token","server route drift")
+    need(re.fullmatch(rb"[0-9a-f]{64}\n",(EDGE/"runtime"/"auth.token").read_bytes()) is not None,"token format mismatch")
+    remote=r'''import hashlib,json,os,stat,subprocess,tomllib
+from pathlib import Path
+p=Path("/srv/asa-frp-wan-h04-h03")
+def ck(x,u,m,d=False):
+ s=x.lstat()
+ assert not x.is_symlink() and (stat.S_ISDIR(s.st_mode) if d else stat.S_ISREG(s.st_mode)) and s.st_uid==u and s.st_gid==u and stat.S_IMODE(s.st_mode)==m
+ck(p,0,0o700,True)
+p=p/"runtime"
+ck(p,65532,0o700,True)
+for x in ["auth.token","ca.crt","client.crt","client.key","frpc.toml"]:ck(p/x,65532,0o600)
+cfg=tomllib.loads((p/"frpc.toml").read_text())
+assert cfg["serverAddr"]=="94.29.44.211" and cfg["serverPort"]==443 and cfg["transport"]["protocol"]=="wss" and cfg["transport"]["tls"]["serverName"]=="frp-h03.asa-lab.ru"
+assert cfg["proxies"]==[{"name":"asa-h04-wan-oauth","type":"tcp","localIP":"127.0.0.1","localPort":39450,"remotePort":39461}]
+assert cfg["auth"]["method"]=="token"
+assert subprocess.check_output(["openssl","x509","-in",str(p/"client.crt"),"-pubkey","-noout"])==subprocess.check_output(["openssl","pkey","-in",str(p/"client.key"),"-pubout"])
+print(json.dumps({x:hashlib.sha256((p/x).read_bytes()).hexdigest() for x in ["auth.token","ca.crt","client.crt"]}))
+'''
+    import shlex
+    remote_hashes=json.loads(h04("sudo -n python3 -c "+shlex.quote(remote)))
+    expected={"auth.token":EDGE/"runtime"/"auth.token","ca.crt":ca/"ca.crt","client.crt":ca/"client.crt"}
+    need(remote_hashes=={x:hashlib.sha256(p.read_bytes()).hexdigest() for x,p in expected.items()},"certificate/token transfer mismatch")
+    print("MATERIAL_RESUME_VALIDATED",flush=True)
+
 def activate_edge(p):
     data=compose_req(EDGE_NAME,compose(EDGE_NAME,FRPS,"frps",str(EDGE)))
     need(call(p,"/containers/compose/test",data) is True,"edge compose validation failed")
@@ -250,15 +296,17 @@ else: raise RuntimeError('native client not running')
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--apply",action="store_true")
+    parser.add_argument("--resume-material",action="store_true")
     args=parser.parse_args()
     p=panel()
-    checked_preflight(p)
+    checked_preflight(p,args.resume_material)
+    if args.resume_material: validate_material()
     if not args.apply:
         print("PLAN_ONLY",DOMAIN,EDGE_NAME,CLIENT_NAME)
         return
     site=None
     try:
-        prepare_material()
+        if not args.resume_material: prepare_material()
         site=activate_edge(p)
         activate_client()
         need(existing_baseline()=={"mcp":"401","legacy":"401","test":"200"},"existing path regression")
