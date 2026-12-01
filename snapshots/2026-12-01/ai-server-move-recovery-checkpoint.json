@@ -1,0 +1,52 @@
+{
+  "observed_at_utc": "2026-12-01T18:38:57Z",
+  "host": "asa-ai-server",
+  "status": "CURRENT_PATH_PASS_RELOCATION_CONDITIONAL",
+  "backup": {
+    "status": "CONFIG_CHECKPOINT_PASS",
+    "archive": "h04-config-20261201T183652Z.tar.gz.age",
+    "encrypted_bytes": 820050,
+    "archive_members": 108,
+    "sqlite_integrity_pass": 5,
+    "cipher_sha256": "b60b130075d8c0a31fd70f92376875165e50da607e532d9146b312c78072b991",
+    "encrypted_at_source": true,
+    "off_host": "H03",
+    "separate_root_only_identity": true,
+    "offline_key_custody": false,
+    "full_restore": false,
+    "initial_validation_failure": "WAL header with sqlite deserialize; corrected exact tmpfs read-only validation"
+  },
+  "age_install": "PASS age only; no restart",
+  "postcheck": {
+    "local_llama": 200,
+    "local_comfy": 200,
+    "local_openclaw": 200,
+    "local_mcp_unauthenticated": 401,
+    "public_mcp_unauthenticated": 401,
+    "fresh_tailnet_ssh": true,
+    "failed_units": 0,
+    "existing_sites": "PASS",
+    "panel_network_commands": 7
+  },
+  "local_move_check": "CANDIDATE_INSTALL_BLOCKED_NOT_INSTALLED",
+  "not_accepted": [
+    "independent H03 FRP",
+    "independent Selectel FRP",
+    "DNS/edge failover",
+    "second physical uplink",
+    "school LAN/DHCP of H04",
+    "cold boot after final configuration",
+    "full OS and data recovery",
+    "automated periodic external backup",
+    "independent review"
+  ],
+  "operation_ids": {
+    "readiness": "e192a57a9a3244038fe13d057df3e826",
+    "age": "c6807394b3804781ba6adef3afd9791b",
+    "backup_first": "2b80e32109cf43d2ab2a0bd281062620",
+    "backup_verified": "d2cbabd1927e4ab2838d13a1d619ecab",
+    "postcheck": "1b2d6112cf034753beaecc0474e89594"
+  },
+  "school_changes": false,
+  "network_config_changes": false
+}
