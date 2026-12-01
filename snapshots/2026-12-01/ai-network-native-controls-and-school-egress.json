@@ -1,0 +1,58 @@
+{
+  "observed_at_utc": "2026-12-01T17:29:14Z",
+  "status": "PARTIAL_REMEDIATION",
+  "dns": {
+    "status": "PASS_CURRENT_LINK_ONLY",
+    "persistent": false,
+    "rollback_saved": true,
+    "tailnet_dns_unchanged": true,
+    "fresh_ssh": true
+  },
+  "h04_wan": {
+    "h03_https": "TCP_OK_4ms",
+    "h03_frp": "REFUSED",
+    "selectel_frp": "TCP_OK_14ms",
+    "selectel_https": "TCP_OK_14ms"
+  },
+  "school_s02": {
+    "authorized_read_only_ssh": "PASS",
+    "frp_process": "NOT_OBSERVED",
+    "h03_https": "TCP_OK_7ms",
+    "h03_frp": "TIMEOUT",
+    "selectel_frp": "TCP_OK_15ms",
+    "selectel_https": "TCP_OK_15ms",
+    "llama_api": 200,
+    "comfy_api": 200,
+    "mcp_unauthenticated": 401,
+    "public_egress_ipv4_observed": true,
+    "static_or_inbound": "UNKNOWN"
+  },
+  "panel": {
+    "native_quick_command_group_id": 13,
+    "native_quick_commands": 7,
+    "syntax_pass": 7,
+    "readback": "PASS",
+    "health_cron": "CANDIDATE_APPLY_BLOCKED_NOT_INSTALLED",
+    "existing_frp_native_ownership": "UNKNOWN_CREATEDBY_EMPTY"
+  },
+  "not_accepted": [
+    "independent H03 FRP",
+    "independent Selectel FRP",
+    "VPS admin access",
+    "VM100 current internal audit",
+    "automatic failover",
+    "cold boot",
+    "future school DHCP and DNS",
+    "external backup restore"
+  ],
+  "operation_ids": {
+    "inventory": "a3c2b2cb98fa41bbb5047b898eb2584d",
+    "wan": "cfad1469ec96469ea1b80180348310c2",
+    "dns": "5327fb6aacbc40deb5a50de5492f85a9",
+    "panel": "38014396e0984f5588eda7a6f64503b5",
+    "s02_inventory": "6a98b186fffd41c58bb6ff5af855ee40",
+    "s02_egress": "b72b990d7e4849c3a194255330024670"
+  },
+  "school_or_vps_changes": false,
+  "independent_review": "PENDING"
+}
