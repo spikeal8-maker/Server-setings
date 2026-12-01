@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "observed_at_utc": "2026-12-01T17:10:29Z",
+  "scope": "H-04 AI server; D2-R2 client; read-only H-03 SSH transit; school peers probed from H-04",
+  "overall": "NO_GO_UNATTENDED_MOVE",
+  "source": "Live authorized 1Panel MCP, pinned SSH, local HTTP, D2-R2 HTTP, DNS and Tailscale probes; network spreadsheet historical cross-check",
+  "checks": {
+    "identity": "PASS",
+    "dhcp": "PASS current LAN, no static LAN address",
+    "gateway": "PASS IPv4 HTTPS 301, valid TLS; one default route",
+    "dns": "FAIL: DHCP resolver REFUSED ordinary public names; two separately queried resolvers NOERROR; persistent remediation NOT_APPLIED",
+    "second_uplink": "NOT_READY: WLAN interface down/unmanaged, no alternate default route",
+    "h03_lan_ssh": "PASS",
+    "h03_tailnet_ssh": "PASS pinned identity",
+    "tailscale": "PASS current session; no reported health warnings",
+    "school_vm100": "PASS TSMP relay 44–46 ms; school-origin application test NOT_RUN",
+    "school_s02": "PASS TSMP relay 45–46 ms; direct link not established",
+    "d2_tailnet": "PASS direct ping 1 ms; llama health/models and Comfy system_stats HTTP 200",
+    "d2_lan_ai_api": "PASS expected connection timeout; local AI ports not exposed to regular LAN",
+    "panel_mcp": "PASS authenticated tool call",
+    "mcp_unauthenticated": "PASS local and public HTTP 401",
+    "openclaw": "PARTIAL healthy container; public HTTP 401; native login NOT_RUN",
+    "frp": "PASS current established session to H-03 on Tailnet, not an independent reserve",
+    "docker": "PASS five running containers, all restart unless-stopped, two explicitly healthy, no recorded restarts",
+    "systemd": "PASS no failed units; Docker/Tailscale/SSH socket/networkd/resolved/UFW/1Panel-agent enabled active",
+    "hardware": "PASS current status; loaded RTX 3090 74–75 C, 313–323 W, fan 78–80%; temperature of memory/hotspot and extended stress NOT_RUN",
+    "backup_restore": "NOT_RUN",
+    "cold_boot_after_final_config": "NOT_RUN",
+    "provider_switch": "NOT_RUN",
+    "independent_frp_failover": "NOT_IMPLEMENTED",
+    "full_tailnet_outage": "NOT_RUN"
+  },
+  "limitations": [
+    "No network or service mutations, no reboot, no forced outage, no school configuration changes; a broad follow-up diagnostic was blocked and school MCP status returned internal error. Independent review pending.",
+    "Public repository: no credentials, private paths, raw logs, LAN/WAN IPs or node keys included.",
+    "Existing PRs #118, #119, #120 were open at observation; main does not contain their complete candidate changes.",
+    "A previously working route does not establish automatic failover."
+  ],
+  "next": [
+    "Separate H04-only DNS remediation: verify approved resolvers in destination network, capture effective config and rollback, preserve split DNS; verify fresh SSH, DNS, HTTP/MCP after apply and cold boot.",
+    "Qualify independent uplink/dual-WAN router at destination, including actual provider outage with Ethernet carrier still up, DHCP renewal, DNS recovery and failback.",
+    "Stage a separate authenticated FRP endpoint over ordinary routed WAN, not Tailnet, with distinct credentials and port or endpoint; never alter school ingress; validate independent health checks and explicit automatic failover.",
+    "Stage independent private WireGuard or self-managed Headscale+DERP, with authorization and no overlapping route ranges; retain existing Tailnet during testing.",
+    "Confirm off-host encrypted settings backup and restoration; local power-on-after-AC-loss; review and sign acceptance."
+  ]
+}
