@@ -1,0 +1,48 @@
+name: asa-llama
+services:
+  llama:
+    image: ghcr.io/ggml-org/llama.cpp@sha256:9657fea0d58c2019f01c090d587ea6cdb42488e2699f58954209c00a6a588d9f
+    platform: linux/amd64
+    restart: unless-stopped
+    devices:
+      - "nvidia.com/gpu=GPU-35731bea-a468-e491-1627-5fa90aff0535"
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - /srv/asa-ai/models/llm:/models:ro
+    command:
+      - --model
+      - /models/Qwen3.8-27B-Q4_K_M.gguf
+      - --mmproj
+      - /models/mmproj-Qwen3.8-27B.gguf
+      - --alias
+      - "qwen3.8:27b"
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8080"
+      - --ctx-size
+      - "120000"
+      - --parallel
+      - "1"
+      - --n-gpu-layers
+      - "99"
+      - --flash-attn
+      - "on"
+      - --cache-type-k
+      - q4_0
+      - --cache-type-v
+      - q4_0
+      - --spec-type
+      - draft-mtp
+      - --spec-draft-n-max
+      - "4"
+      - --spec-draft-type-k
+      - f16
+      - --spec-draft-type-v
+      - f16
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "5"}

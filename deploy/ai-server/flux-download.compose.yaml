@@ -1,0 +1,21 @@
+name: asa-flux-download
+services:
+  download:
+    image: python@sha256:4a68d3169325c47e1bafbb86425220f03fbdff6f079a419e8d39407183288217
+    platform: linux/amd64
+    restart: "no"
+    user: "10001:10001"
+    cpus: 2.0
+    mem_limit: 1g
+    environment:
+      PYTHONUNBUFFERED: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+    entrypoint: ["python", "-u", "/config/download-flux-source.py"]
+    volumes:
+      - /srv/asa-ai/config:/config:ro
+      - /srv/asa-ai/models:/models
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "5"}

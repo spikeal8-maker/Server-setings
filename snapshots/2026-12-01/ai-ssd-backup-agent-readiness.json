@@ -1,0 +1,78 @@
+{
+  "observed_at": "2026-11-30T22:44:08Z",
+  "host": "asa-ai-server",
+  "bios_ac_recovery": "owner confirmed configured",
+  "ssd": {
+    "model": "KBG40ZNV512G KIOXIA",
+    "smartmontools": "7.4-2build1",
+    "smartd": "enabled,active; 1 NVMe monitored",
+    "smart_pass": true,
+    "bytes_written": 6851824640000,
+    "wear_percent": 2,
+    "temperature_c": 65,
+    "spare_percent": 100,
+    "media_errors": 0,
+    "error_log_entries": 14,
+    "unsafe_shutdowns": 43,
+    "power_on_hours": 4333,
+    "critical_warning": 0,
+    "cron": {
+      "id": 1,
+      "name": "ASA-AI-SSD-health-hourly",
+      "schedule": "0 * * * *",
+      "status": "Enable",
+      "retain": 168,
+      "script": "/usr/local/sbin/asa-ssd-health",
+      "rate_warning_gb_per_hour": 10,
+      "temperature_warning_c": 70,
+      "baseline_warnings": [],
+      "first_scheduled_record": "not independently verified"
+    },
+    "quick_commands_added": 2
+  },
+  "backup": {
+    "physical_disks": 1,
+    "accounts": [
+      "LOCAL/localhost"
+    ],
+    "records": 0,
+    "offsite": "not configured",
+    "age_recipient_present": false,
+    "rclone_config_present": false,
+    "proposed": "Separate H04 Yandex account/folder + independently stored recovery key and D2 copy",
+    "d2_free_d_gib": 431,
+    "d2_ssh": "strict host-key verification failed; no trust bypass",
+    "verified_restore": false
+  },
+  "openclaw": {
+    "version": "2026.11.12",
+    "docker_health": "healthy",
+    "gateway_health_http": 200,
+    "agent_to_qwen_catalog": 200,
+    "model": "qwen3.8:27b",
+    "binding": "127.0.0.1:18789",
+    "configured_channels": [],
+    "gateway_token_present": true,
+    "tailnet_cert_domains": null,
+    "dns_a_ai_agent": "absent",
+    "dns_a_openclaw": "absent",
+    "public_https": "not established",
+    "neutral_agent_reply_test": "tool blocked; not tested",
+    "security_audit": "tool blocked; not accepted",
+    "no_new_public_ports": true
+  },
+  "operations": {
+    "audit": "8bb20dfffe044615996449266d01665d",
+    "smart_install": "8352c861208a471883b77a0a31120f7f",
+    "smart_schedule": "1373227348f94e619ee116621a114bd6",
+    "backup_access_audit": "6dfcfbdcea5c436882f651255409d6fe"
+  },
+  "runbook": "docs/AI-SERVER-BACKUP-RECOVERY-AND-OPENCLAW.md",
+  "limitations": [
+    "No independent backup created",
+    "No real loss-of-power test",
+    "No inference workloads interrupted",
+    "No H03 or school application changes",
+    "No tokens requested or stored in Git"
+  ]
+}
