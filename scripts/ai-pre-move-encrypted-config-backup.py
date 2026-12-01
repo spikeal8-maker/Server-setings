@@ -4,7 +4,7 @@ No raw backup or private key leaves the source in plaintext. H03 holds a
 dedicated age recovery identity; this is not a full data/OS restore.
 Default is a read-only plan. Existing services/backup schedules unchanged.
 """
-import argparse, datetime, hashlib, io, json, os, re, shlex, socket, sqlite3, stat, subprocess, tarfile
+import argparse, datetime, hashlib, io, json, os, re, shlex, socket, sqlite3, stat, subprocess, tarfile, tempfile
 from pathlib import Path, PurePosixPath
 
 H03="admins-MS-7D22"
@@ -95,9 +95,16 @@ def verify(archive):
                 elif m.name in {"opt/1panel/db/"+n for n in DBS}:
                     need(m.isreg() and m.size<128*1024*1024,"DB member invalid")
                     data=t.extractfile(m).read()
-                    with sqlite3.connect(":memory:") as db:
-                        db.deserialize(data)
-                        need(db.execute("PRAGMA integrity_check").fetchall()==[("ok",)],"recovery SQLite integrity failure")
+                    # A serialized online backup of a WAL database may retain
+                    # the WAL header; deserialize into :memory: then fails.
+                    # Verify the exact bytes in a private tmpfs directory,
+                    # immutable and read-only, without touching live SQLite.
+                    need(run(["findmnt","-n","-o","FSTYPE","/dev/shm"]).strip()==b"tmpfs","recovery scratch is not tmpfs")
+                    with tempfile.TemporaryDirectory(prefix="asa-h04-verify-",dir="/dev/shm") as d:
+                        path=Path(d)/"restore.db"
+                        path.write_bytes(data);path.chmod(0o600)
+                        with sqlite3.connect(path.as_uri()+"?mode=ro&immutable=1",uri=True) as db:
+                            need(db.execute("PRAGMA integrity_check").fetchall()==[("ok",)],"recovery SQLite integrity failure")
                     db_ok.add(m.name.rsplit("/",1)[1])
         while proc.stdout.read(65536): pass
         need(proc.wait(timeout=20)==0,"age authenticated decrypt failed")
@@ -140,7 +147,7 @@ def main():
         members,dbs,missing=verify(pending)
         with pending.open("rb") as f: digest=hashlib.file_digest(f,"sha256").hexdigest()
         pending.rename(archive)
-        result={"status":"CONFIG_CHECKPOINT_PASS","archive":archive.name,"encrypted_bytes":archive.stat().st_size,"cipher_sha256":digest,"archive_members":members,"sqlite_integrity_pass":dbs,"optional_missing_count":missing,"recovery_identity":"separate root-only H03 key; not offline custody","restore":"authenticated decrypt and SQLite validation in memory; no live restore"}
+        result={"status":"CONFIG_CHECKPOINT_PASS","archive":archive.name,"encrypted_bytes":archive.stat().st_size,"cipher_sha256":digest,"archive_members":members,"sqlite_integrity_pass":dbs,"optional_missing_count":missing,"recovery_identity":"separate root-only H03 key; not offline custody","restore":"authenticated decrypt and SQLite validation in private tmpfs; no live restore"}
         with (DEST/(archive.name+".receipt.json")).open("x") as f:json.dump(result,f,ensure_ascii=False,indent=2);f.write("\n")
         print(json.dumps(result,ensure_ascii=False))
     finally:
