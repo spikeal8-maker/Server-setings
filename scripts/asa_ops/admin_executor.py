@@ -17,6 +17,8 @@ import time
 CONFIG = Path('/etc/server-settings/asa-admin-executor.json')
 STATE = Path('/var/lib/server-settings/asa-admin-executor')
 MAX_OUTPUT = 8 * 1024 * 1024
+STANDALONE_HOST = 'standalone-host'
+HOST_IDENTITY_FILE = 'host-identity.json'
 
 
 def require(value, code):
@@ -31,11 +33,16 @@ def trusted(path, mode, directory=False):
 
 
 def root_installation_identity(config):
-    """Attest an already-existing root-owned checkout; never import/write it."""
+    """Attest root-owned installation metadata without importing application code."""
     root = Path(config['root'])
     require(root.is_absolute() and root.resolve() == root, 'ADMIN_INSTALLATION_PATH')
-    for path, directory in ((root, True), (root / '.asa', True),
-                            (root / '.asa/installation.json', False)):
+    kind = config.get('identity_kind', 'asa-lab')
+    require(kind in ('asa-lab', STANDALONE_HOST), 'ADMIN_IDENTITY_KIND')
+    identity_file = root / HOST_IDENTITY_FILE if kind == STANDALONE_HOST else root / '.asa/installation.json'
+    paths = [(root, True), (identity_file, False)]
+    if kind == 'asa-lab':
+        paths.append((identity_file.parent, True))
+    for path, directory in paths:
         st = path.lstat()
         require((stat.S_ISDIR if directory else stat.S_ISREG)(st.st_mode)
                 and st.st_uid == 0 and not st.st_mode & 0o022,
@@ -44,12 +51,25 @@ def root_installation_identity(config):
         st = parent.lstat()
         require(stat.S_ISDIR(st.st_mode) and st.st_uid == 0
                 and not st.st_mode & 0o022, 'ADMIN_INSTALLATION_PARENT')
-    current = json.loads((root / '.asa/installation.json').read_text())
+    current = json.loads(identity_file.read_text())
     require(isinstance(current.get('instanceId'), str)
             and re.fullmatch(r'[a-f0-9]{32}', current['instanceId']), 'ADMIN_INSTALLATION_IDENTITY')
-    require(current.get('project') == config['installation_project']
-            and current.get('profile') == config['installation_profile'], 'ADMIN_INSTALLATION_PROFILE')
+    if kind == STANDALONE_HOST:
+        trusted(identity_file, 0o600)
+        require(current.get('format') == STANDALONE_HOST
+                and current.get('hostname') == config['hostname'] == socket.gethostname()
+                and current.get('installation_id') == config['installation_id']
+                and current.get('machine_id_sha256') == machine_id_hash(), 'ADMIN_HOST_INSTALLATION')
+    else:
+        require(current.get('project') == config['installation_project']
+                and current.get('profile') == config['installation_profile'], 'ADMIN_INSTALLATION_PROFILE')
     return current
+
+
+def machine_id_hash():
+    value = Path('/etc/machine-id').read_bytes().strip()
+    require(re.fullmatch(b'[a-f0-9]{32}', value) and value != b'0' * 32, 'ADMIN_MACHINE_ID')
+    return hashlib.sha256(value).hexdigest()
 
 
 def authorize(config, payload, peer_uid):

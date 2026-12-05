@@ -15,6 +15,7 @@ from .schemas import INPUTS, tools, validate, input_schema
 from .store import Store, OpsError, process_identity
 from .worker import adapter
 from .maintenance import check_generation
+from .official_http import OFFICIAL_TOOLS, OfficialHTTP, validate_catalog
 from . import host_profile
 
 
@@ -74,10 +75,11 @@ class Controller:
     def __init__(self, config_path, official=None):
         self.config_path = str(Path(config_path).resolve())
         self.config = json.loads(Path(config_path).read_text())
+        standalone = host_profile.standalone(self.config)
         if host_profile.host_only(self.config):
             host_profile.validate(self.config, config_path, runtime=True)
         self.store = Store(self.config['installation']['state_root'])
-        self.official = official or Official(self.config['official_command'])
+        self.official = official or (OfficialHTTP() if standalone else Official(self.config['official_command']))
         self.lock = threading.Lock()
         self.store.reconcile()
 
@@ -276,7 +278,8 @@ class Controller:
             result = {'protocolVersion': '2025-03-26', 'capabilities': {'tools': {'listChanged': False}},
                       'serverInfo': {'name': 'asa-1panel-operations', 'version': '1.0.0'}}
             if host_profile.host_only(self.config):
-                result['serverInfo'] = {'name': 'asa-school-host-admin', 'version': '1.0.0'}
+                name = 'asa-host-admin' if host_profile.standalone(self.config) else 'asa-school-host-admin'
+                result['serverInfo'] = {'name': name, 'version': '1.0.0'}
                 result['instructions'] = (
                     'Owner-authorized full root administration of '+self.config['hostname']+
                     ' only; installation_id='+self.config['installation']['id']+'. '
@@ -288,18 +291,23 @@ class Controller:
             return {}
         if method == 'tools/list':
             result = self.official.request(method, {})
-            for tool in result['tools']:
-                if tool.get('name')=='list_databases':
-                    tool['description']='List registered 1Panel database instances. Compose PostgreSQL is inventoried separately by ASA runtime_identity.'
+            if host_profile.standalone(self.config):
+                validate_catalog(result, OFFICIAL_TOOLS)
+            else:
+                for tool in result['tools']:
+                    if tool.get('name')=='list_databases':
+                        tool['description']='List registered 1Panel database instances. Compose PostgreSQL is inventoried separately by ASA runtime_identity.'
             return {'tools': result['tools']+tools(self.config['installation']['id'], self.config.get('host_admin_enabled') is True,
                                                  self.config.get('cloud_storage_enabled') is True,
                                                  host_profile.mode(self.config))}
         if method == 'tools/call':
             name = params.get('name')
-            if name=='list_databases':
+            if name=='list_databases' and not host_profile.standalone(self.config):
                 from .panel_api import list_databases
                 return list_databases(params.get('arguments') or {})
             if name not in INPUTS:
+                if host_profile.standalone(self.config) and name not in OFFICIAL_TOOLS:
+                    raise OpsError('METHOD_NOT_FOUND', 'Unknown tool')
                 return self.official.request(method, params)
             try:
                 data = self.dispatch(name, params.get('arguments', {}))
