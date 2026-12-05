@@ -423,13 +423,13 @@ def wait_operation(client, operation_id, *, timeout=90, installation=INSTALLATIO
     raise ProofError('ADMIN_OPERATION_DEADLINE_NO_REPLAY')
 
 
-def marker_result(result, action, nonce, *, hostname=HOST):
+def marker_result(result, action, nonce, *, hostname=None):
     require(isinstance(result, dict), 'MARKER_OUTPUT_INVALID')
     try:
         value = json.loads(result.get('output', ''))
     except (TypeError, ValueError):
         raise ProofError('MARKER_OUTPUT_INVALID') from None
-    require(isinstance(value, dict) and value.get('action') == action and value.get('hostname') == hostname
+    require(isinstance(value, dict) and value.get('action') == action and value.get('hostname') == (hostname or HOST)
             and type(value.get('uid')) is int and value['uid'] == 0 and value.get('mode') == '0600'
             and type(value.get('line_count')) is int and value['line_count'] == 1
             and value.get('sha256') == hashlib.sha256((nonce+'\n').encode()).hexdigest(), 'MARKER_PROOF_OR_REPLAY_FAILED')
