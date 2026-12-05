@@ -238,6 +238,18 @@ class InstallGuards(unittest.TestCase):
             with self.assertRaisesRegex(OpsError, 'GATEWAY_EFFECTIVE_ROUTE_DRIFT'):
                 installer.gateway_route(39443)
 
+    def test_preflight_checks_template_via_valid_instance_name(self):
+        with patch.multiple(installer, trusted_metadata=Mock(), no_workers=Mock(),
+                            baseline=Mock(return_value='fixture'), listeners=Mock(return_value=[]),
+                            container_state=Mock(return_value=[]), machine_id_hash=Mock(),
+                            run=Mock(return_value='not-found\n')), \
+                patch.object(installer.os.path, 'lexists', return_value=False), \
+                patch.object(installer.shutil, 'which', return_value='/bin/fixture'):
+            self.assertEqual(installer.preflight(), ('fixture', []))
+            names = [call.args[2] for call in installer.run.call_args_list]
+            self.assertEqual(names, ['asa-operations.service', 'asa-admin-executor.socket',
+                                     'asa-admin-executor@preflight.service'])
+
     @unittest.skipUnless(os.geteuid() == 0, 'Root-owned rollback integration')
     def test_failing_public_proof_restores_original_route_and_env(self):
         with tempfile.TemporaryDirectory(dir='/var/lib') as directory:
@@ -257,13 +269,20 @@ class InstallGuards(unittest.TestCase):
                     patch.object(installer, 'baseline'), patch.object(installer, 'private_acceptance', return_value='new'), \
                     patch.object(installer, 'container_state', return_value=[]), \
                     patch.object(installer, 'restart_gateway') as restart, \
-                    patch.object(installer, 'public_proof', side_effect=[{'status': 'PASS'}, OpsError('PROOF', 'failed')]):
+                    patch.object(installer, 'public_proof', side_effect=[
+                        {'status': 'PASS'}, OpsError('PROOF', 'failed'), {'status': 'PASS'}, {'status': 'PASS'},
+                    ]):
                 with self.assertRaisesRegex(OpsError, 'failed'):
                     installer.switch_gateway('a' * 40)
-            self.assertEqual(restart.call_count, 2)
-            self.assertEqual(env.read_text(), before)
-            self.assertEqual((root / 'backup/gateway.env.before').read_text(), before)
-            self.assertFalse(dropin.exists())
+                self.assertEqual(restart.call_count, 2)
+                self.assertEqual(env.read_text(), before)
+                self.assertFalse(dropin.exists())
+                switched = installer.switch_gateway('a' * 40)
+                self.assertEqual(switched['status'], 'PASS')
+                self.assertEqual(restart.call_count, 3)
+                self.assertIn('PROXY_BEARER_TOKEN=new', env.read_text())
+                self.assertTrue(dropin.exists())
+                self.assertEqual((root / 'backup/gateway.env.before').read_text(), before)
 
 
 if __name__ == '__main__':

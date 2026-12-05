@@ -230,7 +230,9 @@ def preflight():
                  *(ai.SYSTEMD / name for name in (OPERATIONS, *EXECUTOR_UNITS))):
         require(not os.path.lexists(path), 'EXISTING_ADMIN_CONFIGURATION')
     for name in (OPERATIONS, *EXECUTOR_UNITS):
-        unit = run(['systemctl', 'show', name, '--property=LoadState', '--value']).strip()
+        # systemctl show accepts an instance of a template, not the bare @.service.
+        instance = name.replace('@.', '@preflight.')
+        unit = run(['systemctl', 'show', instance, '--property=LoadState', '--value']).strip()
         require(unit == 'not-found', 'EXISTING_ADMIN_UNIT')
     machine_id_hash()
     return baseline(), container_state()
@@ -380,18 +382,24 @@ def switch_gateway(sha):
     no_workers()
     token = private_acceptance()
     baseline()
-    require(not os.path.lexists(DROPIN) and not os.path.lexists(ROLLBACK), 'EXISTING_GATEWAY_SWITCH')
+    require(not os.path.lexists(DROPIN), 'EXISTING_GATEWAY_SWITCH')
     original = private(ai.GATEWAY_ENV)
     original_unit = ai.GATEWAY_UNIT.read_text()
     changed, count = re.subn(r'(?m)^PROXY_BEARER_TOKEN=[^\r\n]*', 'PROXY_BEARER_TOKEN=' + token, original)
     require(count == 1 and original != changed, 'GATEWAY_TOKEN_FIELD')
     proof_before = public_proof('baseline')
     require(container_state() == receipt['before_containers'], 'CONTAINERS_CHANGED')
-    ROLLBACK.mkdir(mode=0o700)
-    sync_directory(ROLLBACK.parent)
-    for name, content in (('gateway.env.before', original), ('gateway.env.switched', changed),
-                          ('gateway.service.before', original_unit), ('mcp.env.before', private(MCP_ENV))):
-        create(ROLLBACK / name, content)
+    backups = {'gateway.env.before': original, 'gateway.env.switched': changed,
+               'gateway.service.before': original_unit, 'mcp.env.before': private(MCP_ENV)}
+    if os.path.lexists(ROLLBACK):
+        trusted_metadata(ROLLBACK, directory=True)
+        require(stat.S_IMODE(ROLLBACK.stat().st_mode) == 0o700
+                and all(private(ROLLBACK / name) == text for name, text in backups.items()), 'ROLLBACK_BACKUP_DRIFT')
+    else:
+        ROLLBACK.mkdir(mode=0o700)
+        sync_directory(ROLLBACK.parent)
+        for name, content in backups.items():
+            create(ROLLBACK / name, content)
     DROPIN.parent.mkdir(mode=0o755, exist_ok=True)
     trusted_metadata(DROPIN.parent, directory=True)
     sync_directory(DROPIN.parent.parent)

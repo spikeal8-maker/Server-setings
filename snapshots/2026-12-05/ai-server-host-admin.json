@@ -8,6 +8,7 @@
     "source": "D2-R2 using the public DNS A record with original TLS SNI and certificate verification",
     "public_ipv4": "94.29.44.211",
     "local_resolution_ipv4": "100.75.149.26",
+    "local_resolution_source": "Windows hosts override",
     "local_resolution_https": "CONNECT_FAILED",
     "tools_list_no_bearer_http": 401,
     "tools_list_invalid_bearer_http": 401,
@@ -31,6 +32,12 @@
     "chatgpt_admin_catalog": "NOT_RUN"
   },
   "network_spreadsheet": "SIGN_IN_REQUIRED",
+  "local_transport_integration": {
+    "official_source_pin": "6cd495d74010e762e0ab6ce3ead31730f8ba572a",
+    "transport": "Real compiled official Streamable HTTP service with a synthetic 1Panel API",
+    "tool_count": 16,
+    "system_info_panel_code": 200
+  },
   "target_tool_count": 16,
   "live_rollback": "NOT_RUN"
 }

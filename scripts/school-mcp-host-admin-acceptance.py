@@ -31,8 +31,6 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-from asa_ops.store import OpsError
-
 ORIGIN = 'https://x.asa-lab.ru'
 ISSUER = ORIGIN + '/'
 RESOURCE = ORIGIN + '/mcp'
@@ -504,6 +502,7 @@ def run_ai(mode):
     from asa_ops import ai_profile as ai
     from asa_ops.admin_executor import STANDALONE_HOST, root_installation_identity
     from asa_ops.official_http import validate_catalog, validate_system_info
+    from asa_ops.store import OpsError
 
     require(os.geteuid() == 0 and socket.gethostname() == ai.HOST, 'AI_SERVER_ROOT_REQUIRED')
     password = private_file(ai.OWNER_PASSWORD, exact_mode=0o600).strip()
@@ -522,8 +521,11 @@ def run_ai(mode):
         initialize_result(result, 'asa-host-admin')
     _, response = client.send_rpc('notifications/initialized', {}, notification=True)
     require(response[0] in (200, 202, 204), 'MCP_INITIALIZED_NOTIFICATION_HTTP')
-    validate_catalog(client.rpc('tools/list', {}), expected)
-    validate_system_info(client.rpc('tools/call', {'name': 'get_system_info', 'arguments': {}}))
+    try:
+        validate_catalog(client.rpc('tools/list', {}), expected)
+        validate_system_info(client.rpc('tools/call', {'name': 'get_system_info', 'arguments': {}}))
+    except OpsError as error:
+        raise ProofError(error.code) from None
     report = {'status': 'PASS', 'checked_at_utc': dt.datetime.now(dt.timezone.utc).isoformat(),
               'endpoint': client.resource, 'mode': mode, 'tool_count': len(expected),
               'oauth_s256_flow': True, 'unauthenticated_and_invalid_token_http': 401, 'panel_api_code': 200}
@@ -568,8 +570,8 @@ def main(argv=None):
     try:
         print(json.dumps(run_ai(args.ai_server) if args.ai_server else run()))
         return 0
-    except (ProofError, OpsError, ValueError, OSError, TypeError, KeyError, AttributeError) as error:
-        code = str(error) if isinstance(error, ProofError) else error.code if isinstance(error, OpsError) else type(error).__name__
+    except (ProofError, ValueError, OSError, TypeError, KeyError, AttributeError) as error:
+        code = str(error) if isinstance(error, ProofError) else type(error).__name__
         # Never include response bodies, URLs with codes, passwords or JWTs.
         if not re.fullmatch(r'[A-Za-z0-9_]+', code):
             code = 'ACCEPTANCE_ERROR'
