@@ -12,6 +12,7 @@ import stat
 
 from .maintenance import validate_service_state
 from .store import OpsError
+from .admin_executor import STANDALONE_HOST
 
 HOST_ONLY = 'host-admin-only'
 LIFECYCLE = 'lifecycle'
@@ -33,6 +34,14 @@ def mode(config):
 
 def host_only(config):
     return mode(config) == HOST_ONLY
+
+
+def standalone(config):
+    kind = config.get('identity_kind', 'asa-lab')
+    require(kind in ('asa-lab', STANDALONE_HOST), 'HOST_IDENTITY_KIND')
+    if kind == STANDALONE_HOST:
+        require(host_only(config), 'OPERATIONS_MODE')
+    return kind == STANDALONE_HOST
 
 
 def service_uid(config):
@@ -75,6 +84,9 @@ def validate(config, config_path, *, runtime=False):
             and re.fullmatch(r'[a-z0-9][a-z0-9-]{0,63}', install['id']), 'HOST_INSTALLATION_ID')
     require(isinstance(install.get('installation_instance_id'), str)
             and re.fullmatch(r'[a-f0-9]{32}', install['installation_instance_id']), 'HOST_INSTANCE_ID')
+    if standalone(config):
+        require('official_command' not in config and 'project' not in install and 'profile' not in install,
+                'STANDALONE_PROFILE_CONFLICT')
     trusted_metadata(config_path)
     trusted_metadata(install['root'], directory=True)
     validate_service_state(install['state_root'], uid)

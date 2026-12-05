@@ -1,0 +1,36 @@
+{
+  "date": "2026-12-05",
+  "hostname": "asa-ai-server",
+  "source_base": "9c42d2eef1b2b53dc45e2a7c11f401b1a74614ec",
+  "status": "CANDIDATE_NOT_DEPLOYED",
+  "public_endpoint": {
+    "url": "https://ai-mcp.asa-lab.ru/mcp",
+    "source": "D2-R2 using the public DNS A record with original TLS SNI and certificate verification",
+    "public_ipv4": "94.29.44.211",
+    "local_resolution_ipv4": "100.75.149.26",
+    "local_resolution_https": "CONNECT_FAILED",
+    "tools_list_no_bearer_http": 401,
+    "tools_list_invalid_bearer_http": 401,
+    "protected_resource_metadata_http": 200,
+    "authorization_server_metadata_http": 200,
+    "pkce_s256_advertised": true,
+    "dynamic_client_registration_advertised": true,
+    "authenticated_catalog": "NOT_RUN"
+  },
+  "server_access": {
+    "tailscale_ipv4": "100.107.107.119",
+    "tailscale_ping": "PASS_VIA_DERP",
+    "panel_port_probe": "CONNECT_FAILED",
+    "local_server_preflight": "NOT_RUN",
+    "running_container_comparison": "NOT_RUN",
+    "nvidia_runtime": "NOT_RUN"
+  },
+  "clients": {
+    "opencode_version": "2.4.5",
+    "opencode_existing_entry": "needs authentication",
+    "chatgpt_admin_catalog": "NOT_RUN"
+  },
+  "network_spreadsheet": "SIGN_IN_REQUIRED",
+  "target_tool_count": 16,
+  "live_rollback": "NOT_RUN"
+}
