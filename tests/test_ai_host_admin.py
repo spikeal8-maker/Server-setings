@@ -246,7 +246,7 @@ class InstallGuards(unittest.TestCase):
                 patch.object(installer.os.path, 'lexists', return_value=False), \
                 patch.object(installer.shutil, 'which', return_value='/bin/fixture'):
             self.assertEqual(installer.preflight(), ('fixture', []))
-            names = [call.args[2] for call in installer.run.call_args_list]
+            names = [call.args[0][2] for call in installer.run.call_args_list]
             self.assertEqual(names, ['asa-operations.service', 'asa-admin-executor.socket',
                                      'asa-admin-executor@preflight.service'])
 
