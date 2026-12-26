@@ -1,0 +1,97 @@
+{
+  "verified_at": "2026-12-27T00:13:01+03:00",
+  "sources": [
+    "ASA Lab admin settings",
+    "API container",
+    "image job metadata and chat preview",
+    "HAProxy counters"
+  ],
+  "scope": "VM100 Docker API to local HAProxy to H-04",
+  "primary": "LAN mTLS",
+  "backup": "Tailscale",
+  "llama_cpp": {
+    "enabled": true,
+    "revision": 5,
+    "base_url": "http://172.19.0.1:28080",
+    "lan_tls_port": 18443,
+    "backup_port": 8080,
+    "model": "qwen4:35b-a3b-xl",
+    "context_tokens": 262144,
+    "tools_verified": true,
+    "application_test": {
+      "expression": "37 + 48",
+      "answer": "85",
+      "lan_requests": [
+        28,
+        29
+      ],
+      "backup_requests": [
+        1,
+        1
+      ]
+    },
+    "models_http": 200
+  },
+  "comfyui": {
+    "enabled": true,
+    "comfy_revision": 4,
+    "base_url": "http://172.19.0.1:28188",
+    "lan_tls_port": 18444,
+    "backup_port": 8188,
+    "profile": "FLUX.2 Klein 4B — ИЗО FP8",
+    "profile_key": "flux2-klein-4b-fp8-izo-v1",
+    "sizes": [
+      "768x768",
+      "1280x720",
+      "720x1280"
+    ],
+    "daily_per_user": 10,
+    "concurrency": 1,
+    "chat_test": {
+      "created_at": "2026-12-27T00:10:52+03:00",
+      "state": "complete",
+      "format": "PNG",
+      "width": 768,
+      "height": 768,
+      "bytes": 643238,
+      "lan_requests": [
+        167,
+        194
+      ],
+      "backup_requests": [
+        1,
+        1
+      ]
+    },
+    "failover_test": {
+      "endpoint": "/system_stats",
+      "backup_http": 200,
+      "restored_lan_http": 200,
+      "generated_on_backup": false
+    }
+  },
+  "recheck": {
+    "lan_requests": {
+      "qwen": [
+        31,
+        32
+      ],
+      "comfy": [
+        195,
+        196
+      ]
+    },
+    "backup_requests": {
+      "qwen": [
+        1,
+        1
+      ],
+      "comfy": [
+        2,
+        2
+      ]
+    },
+    "both_http_200": true
+  },
+  "next": "After container recreation check both Docker endpoints and HAProxy counters."
+}
