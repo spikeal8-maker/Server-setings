@@ -1,0 +1,72 @@
+{
+  "observed_at": "2026-12-26T23:56:29+03:00",
+  "additional_guest_check": "2026-12-26T23:57:43+03:00",
+  "sources": [
+    "SSH interactive sessions",
+    "VM guest routes",
+    "VM100 API container",
+    "HAProxy backend counters",
+    "H-04 access tests"
+  ],
+  "ssh": {
+    "nodes": [
+      "S-01",
+      "S-02",
+      "H-04",
+      "VM100",
+      "VM101"
+    ],
+    "directed_sessions_passed": 20,
+    "expected": 20,
+    "port": 22,
+    "via_tunnel": false,
+    "hypervisor_root_granted": false,
+    "vm100_reverse_services": "inactive",
+    "laptop_tested": false
+  },
+  "guests": {
+    "hypervisor": "S-01",
+    "bridge": "vmbr0",
+    "lan": "eth0 DHCP",
+    "default_route": "enp0s1 via individual QEMU NAT",
+    "vm101": {
+      "os": "Ubuntu 24.04.5 LTS",
+      "vcpus": 6,
+      "visible_memory_gib": 15,
+      "root_filesystem_gib": 96
+    }
+  },
+  "inference": {
+    "source": "VM100 API",
+    "target": "H-04",
+    "routing": "nftables to HAProxy",
+    "primary": "school LAN mTLS",
+    "backup": "Tailscale",
+    "clients": "HTTPS with per-client Bearer token",
+    "services": [
+      "Qwen4 35B A3B XL",
+      "ComfyUI"
+    ],
+    "test": {
+      "qwen_answer": "12+15=27",
+      "comfy_preview": "PNG 256x256",
+      "lan_only_http": [
+        200,
+        200
+      ],
+      "backup_only_http": [
+        200,
+        200
+      ],
+      "returned_to_lan": true,
+      "valid_token_http": 200,
+      "missing_or_revoked_token_http": 401,
+      "tailscale_daemon_stopped": false
+    }
+  },
+  "next": [
+    "Reserve DHCP leases",
+    "Verify after next scheduled reboot",
+    "Renew certificates before expiry"
+  ]
+}
