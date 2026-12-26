@@ -56,21 +56,98 @@
     "list_website_domains",
     "list_websites"
   ],
-  "chat_tools_count": 25,
-  "diagnostics_verified_on_server_missing_in_chat": [
-    "asa_app_readiness",
-    "asa_backup_schedule",
-    "asa_disk_usage",
-    "asa_frp_health",
-    "asa_network_routes",
-    "asa_resource_pressure",
-    "asa_service_health",
-    "asa_ssh_health"
-  ],
+  "chat_tools_count": 33,
   "limits": [
     "No external outage drill",
     "No backup restore validation",
     "No mutation tests of 1Panel tools"
   ],
-  "next_step": "Refresh existing ChatGPT tool inventory, compare names, then invoke asa_frp_health directly."
+  "next_step": "Repeat the catalog comparison whenever the MCP server or ChatGPT connection changes. Test MySQL reads only when an instance exists.",
+  "catalog_history": [
+    {
+      "observed_at": "2026-12-26T18:41:00+03:00",
+      "chat_tools_count": 25,
+      "server_tools_count": 33,
+      "missing_in_chat": [
+        "asa_app_readiness",
+        "asa_backup_schedule",
+        "asa_disk_usage",
+        "asa_frp_health",
+        "asa_network_routes",
+        "asa_resource_pressure",
+        "asa_service_health",
+        "asa_ssh_health"
+      ]
+    }
+  ],
+  "chat_verification": {
+    "started_at_minute": "2026-12-26T18:53+03:00",
+    "ended_at_minute": "2026-12-26T18:54+03:00",
+    "source": "ChatGPT / ASA Home Server",
+    "hostname": "asa-home-server",
+    "uid": 0,
+    "exact_name_match": true,
+    "missing": [],
+    "extra": [],
+    "direct_diagnostics_passed": [
+      "asa_app_readiness",
+      "asa_backup_schedule",
+      "asa_disk_usage",
+      "asa_frp_health",
+      "asa_network_routes",
+      "asa_resource_pressure",
+      "asa_service_health",
+      "asa_ssh_health"
+    ],
+    "direct_calls_passed": [
+      "asa_admin_execute",
+      "asa_admin_status",
+      "asa_app_readiness",
+      "asa_backup_schedule",
+      "asa_disk_usage",
+      "asa_frp_health",
+      "asa_host_inventory",
+      "asa_network_routes",
+      "asa_operation_get",
+      "asa_operation_list",
+      "asa_resource_pressure",
+      "asa_service_health",
+      "asa_ssh_health",
+      "get_dashboard_info",
+      "get_installed_app",
+      "get_ssl_metadata",
+      "get_system_info",
+      "get_website",
+      "get_website_https",
+      "list_app_versions",
+      "list_installed_apps",
+      "list_mysql_instances",
+      "list_nodes",
+      "list_ssls",
+      "list_website_domains",
+      "list_websites"
+    ],
+    "not_called": {
+      "would_modify_server": [
+        "create_database",
+        "create_ssl",
+        "create_website",
+        "install_mysql",
+        "install_openresty"
+      ],
+      "no_mysql_instances": [
+        "get_mysql_status",
+        "list_databases"
+      ]
+    },
+    "mysql_instances_total": 0,
+    "oauth_metadata": {
+      "dynamic_client_registration": true,
+      "pkce": "S256",
+      "grant_types_confirmed": [
+        "authorization_code",
+        "refresh_token"
+      ]
+    }
+  }
 }
