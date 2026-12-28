@@ -10,7 +10,7 @@ umask 077
 python3 -I -c "import requests"
 command -v socat >/dev/null
 docker compose version
-test ! -e /etc/systemd/system/asa-cycle.service || ! systemctl is-active --quiet asa-cycle.service
+if systemctl is-active --quiet asa-cycle.service; then echo "queue active"; exit 1; fi
 rollback(){
     systemctl disable --now asa-cycle.service asa-cycle.socket || true
     if test -f "$state/previous.py";then
@@ -59,7 +59,7 @@ NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=true
 PrivateNetwork=yes
-InaccessiblePaths=/run /etc/asa-test /etc/server-settings
+InaccessiblePaths=-/run/docker.sock /etc/asa-test /etc/server-settings
 ReadWritePaths=/var/lib/asa-cycle
 UMask=0077
 END
