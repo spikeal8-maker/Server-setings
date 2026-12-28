@@ -43,6 +43,12 @@ def manifest(job,cfg,state):
     return pw
 
 def cycle(job,state):
+    state.update(state='running',phase='init')
+    save(job/'state.json',state)
+    if (job/'cancel').exists() or not (job/'config.json').is_file():
+        state.update(state='cancelled' if (job/'cancel').exists() else 'interrupted',finished=int(time.time()),clean=cleanup(job))
+        save(job/'report.json',state);save(job/'state.json',state)
+        return
     cfg=read(job/'config.json')
     deadline=time.monotonic()+cfg['timeout']
     log=job/'log.txt'

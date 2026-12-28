@@ -19,7 +19,7 @@ def states():
         except FileNotFoundError: continue
 def agent(a):
     key=a.get('agent_key','')
-    if not key:return 'oauth','run'
+    if not key:return 'oauth','read'
     check(isinstance(key,str) and len(key)==48)
     record=ROOT/'agents'/sha(key)
     check(record.is_file())
@@ -62,7 +62,7 @@ def api(m,a):
     job=JOBS/sha(handle)[:24]
     check((job/'state.json').is_file())
     state=read(job/'state.json')
-    check(state['owner']==who)
+    check(state['owner']==who or (who!='oauth' and role=='read' and m in ('project_status','project_artifact')))
     if m=='project_status':return state
     if m=='project_cancel':
         check(role=='run')

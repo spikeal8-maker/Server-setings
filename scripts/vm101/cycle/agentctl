@@ -1,0 +1,22 @@
+#!/usr/bin/python3 -I
+"""Manage agent capabilities on VM101 only. No secret output."""
+import os,sys,hashlib,json,secrets,re
+from pathlib import Path
+assert os.geteuid()==0
+os.umask(0o077)
+keys=Path('/etc/asa-test/bots')
+keys.mkdir(exist_ok=True,mode=0o700)
+agents=Path('/var/lib/asa-cycle/agents')
+op,name=sys.argv[1:]
+if not re.fullmatch('[a-z][a-z0-9_-]{1,39}',name):sys.exit('invalid name')
+file=keys/name
+if op=='revoke':
+    (agents/hashlib.sha256(file.read_bytes().strip()).hexdigest()).unlink(missing_ok=True)
+    file.unlink()
+elif op in ('read','run'):
+    with file.open('x') as out:
+        key=secrets.token_hex(24)
+        out.write(key+'\n')
+    (agents/hashlib.sha256(key.encode()).hexdigest()).write_text(json.dumps(dict(name=name,role=op)))
+    print('Saved root-only credential:',file)
+else:sys.exit('use run, read or revoke')

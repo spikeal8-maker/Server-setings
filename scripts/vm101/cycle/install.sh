@@ -7,6 +7,18 @@ state=/var/lib/asa-cycle
 echo 'VM101 only: add isolated project queue, preserve existing tools'
 [[ ${1:-} == --apply ]] || exit 0
 umask 077
+python3 -I -c "import requests"
+command -v socat >/dev/null
+docker compose version
+test ! -e /etc/systemd/system/asa-cycle.service || ! systemctl is-active --quiet asa-cycle.service
+rollback(){
+    systemctl disable --now asa-cycle.service asa-cycle.socket || true
+    if test -f "$state/previous.py";then
+        cp -p "$state/previous.py" "$base/mcp.py"
+        systemctl restart asa101-mcp
+    fi
+}
+trap rollback ERR
 test -e "$base/runner.py"
 test -z "$(docker ps -q --filter label=ru.asa.cycle)"
 test -z "$(docker ps -q --filter label=ru.asa.vm101.job=v1)"
@@ -21,6 +33,7 @@ images=dict(app='asa-test-browser:1',postgres='postgres:17.7-bookworm',redis='re
 ids={k:subprocess.check_output(['docker','image','inspect','-f','{{.Id}}',v],text=True).strip() for k,v in images.items()}
 pathlib.Path('/var/lib/asa-cycle/images.json').write_text(json.dumps(ids))
 PY
+install -m700 agentctl /usr/local/sbin/asa-cycle-agent
 install -m644 api.py worker.py browser.js bridge.py "$base/cycle/"
 install -m644 definitions.py "$base/"
 install -m644 mcp.py "$base/mcp.py.next"
@@ -74,8 +87,9 @@ systemctl daemon-reload
 systemctl enable --now asa-cycle.socket asa-cycle.service
 systemctl restart asa-cycle.service
 mv "$base/mcp.py.next" "$base/mcp.py"
-trap 'cp -p "$state/previous.py" "$base/mcp.py"; systemctl restart asa101-mcp' ERR
+
 systemctl restart asa101-mcp
 sleep 3
+for service in asa-cycle.service asa-cycle.socket asa101-mcp.service; do systemctl is-active "$service"; done
 printf '%s\n' '{"jsonrpc":"2.0","method":"tools/list","id":1}' '{"jsonrpc":"2.0","method":"tools/call","id":2,"params":{"name":"project_capacity","arguments":{}}}'|/usr/local/bin/asa-test-stdio| python3 -c 'import json,sys;a,b=map(json.loads,sys.stdin);print([x["name"] for x in a["result"]["tools"]],b);assert len(a["result"]["tools"])==16 and not b["result"]["isError"]'
 trap - ERR
