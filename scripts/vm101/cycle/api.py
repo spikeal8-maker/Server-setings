@@ -58,6 +58,12 @@ def api(m,a):
     if m=='project_submit':
         check(role=='run')
         return submit(a,who)
+    if m not in ('project_status','project_artifact','project_cancel'):
+        import sys
+        sys.path.insert(0,str(Path(__file__).resolve().parent))
+        from details import describe
+        check(who!='oauth')
+        return describe(ROOT,m,a,who,list(states()),DONE)
     handle=a['job_handle'];check(re.fullmatch('[a-f0-9]{48}',handle))
     job=JOBS/sha(handle)[:24]
     check((job/'state.json').is_file())
