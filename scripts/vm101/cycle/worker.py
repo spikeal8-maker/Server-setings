@@ -113,7 +113,13 @@ def cycle(job,state):
         if shutil.disk_usage(ROOT).free<10*1024**3:raise Failed('disk reserve')
         repo=cfg['repo'];ref=cfg['ref']
         from details import allowed
-        if state.get('private'):
+        if state.get('snapshot'):
+            if state.get('private') and repo not in allowed(ROOT,state['owner']):raise Failed('private access revoked')
+            src=job/'src.tgz'
+            digest=hashlib.sha256(src.read_bytes()).hexdigest()
+            if digest!=cfg['snapshot_sha256']:raise Failed('snapshot mismatch')
+            state.update(source='client-snapshot',client_sha=ref,archive_sha256=digest,archive_bytes=src.stat().st_size)
+        elif state.get('private'):
             if repo not in allowed(ROOT,state['owner']):raise Failed('private access revoked')
             keys=Path('/etc/asa-cycle-git')
             import stat

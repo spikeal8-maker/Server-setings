@@ -69,3 +69,15 @@ class Cycle(unittest.TestCase):
         api.save(api.ROOT/'private.json',{})
         with self.assertRaises(ValueError):
             api.api('project_status',dict(a,**private))
+
+    def test_snapshot(self):
+        import gzip,base64,hashlib
+        data=gzip.compress(b'unit')
+        req=dict(repo='sample',agent_key='a'*48,ref='1'*40,snapshot_sha256=hashlib.sha256(data).hexdigest(),snapshot_b64=base64.b64encode(data).decode())
+        for patch in [dict(ref='main'),dict(snapshot_sha256='0'*64),dict(preview=60)]:
+            with self.assertRaises(ValueError):
+                api.api('project_submit',dict(req,**patch))
+        job=api.api('project_submit',req)
+        self.assertEqual((api.JOBS/job['id']/'src.tgz').read_bytes(),data)
+        with self.assertRaises(ValueError):
+            api.api('project_status',dict(job,agent_key='c'*48))
