@@ -25,6 +25,12 @@ def agent(a):
     check(record.is_file())
     t=read(record)
     return t['name'],t['role']
+def private_access(repo,who):
+    import sys
+    sys.path.insert(0,str(Path(__file__).resolve().parent))
+    from details import allowed
+    return repo in allowed(ROOT,who)
+
 def submit(a,who):
     repo=a['repo']
     check(re.fullmatch('[a-zA-Z0-9][a-zA-Z0-9_.-]{0,80}',repo))
@@ -41,14 +47,26 @@ def submit(a,who):
         v=a.get(k,default);check(type(v)==int and lo<=v<=hi);cfg[k]=v
     check(type(a.get('npm_ci',False))==bool)
     cfg['npm_ci']=a.get('npm_ci',False)
+    snapshot=None
+    if 'snapshot_b64' in a or 'snapshot_sha256' in a:
+        import base64
+        check(re.fullmatch('[a-f0-9]{40}',ref) and 1<=len(a['snapshot_b64'])<=1000000)
+        snapshot=base64.b64decode(a['snapshot_b64'],validate=True)
+        check(snapshot.startswith(b'\x1f\x8b') and hashlib.sha256(snapshot).hexdigest()==a['snapshot_sha256'])
+        cfg['snapshot_sha256']=a['snapshot_sha256']
+        check(not cfg['preview'])
     with (ROOT/'queue.lock').open('a') as lock:
         fcntl.flock(lock,fcntl.LOCK_EX)
         entries=list(states())
         if len(entries)>=400 or sum(s['state'] not in DONE for _,s in entries)>=16:raise ValueError('queue full')
         handle=secrets.token_hex(24)
-        job=JOBS/sha(handle)[:24];job.mkdir(mode=0o700)
+        job=JOBS/sha(handle)[:24]
+        record=dict(state='staging',queued=int(time.time()),owner=who,repo=repo,ref=ref,id=job.name,private=private_access(repo,who),snapshot=snapshot is not None)
+        job.mkdir(mode=0o700)
+        save(job/'state.json',record)
+        if snapshot is not None:(job/'src.tgz').write_bytes(snapshot)
         save(job/'config.json',cfg)
-        save(job/'state.json',dict(state='queued',queued=int(time.time()),owner=who,repo=repo,ref=ref,id=job.name))
+        save(job/'state.json',dict(record,state='queued'))
     return dict(job_handle=handle,id=job.name,state='queued')
 def api(m,a):
     who,role=agent(a)
@@ -58,10 +76,18 @@ def api(m,a):
     if m=='project_submit':
         check(role=='run')
         return submit(a,who)
+    if m not in ('project_status','project_artifact','project_cancel'):
+        import sys
+        sys.path.insert(0,str(Path(__file__).resolve().parent))
+        from details import describe
+        check(who!='oauth')
+        return describe(ROOT,m,a,who,[(d,s) for d,s in states() if not s.get('private') or private_access(s['repo'],who)],DONE)
     handle=a['job_handle'];check(re.fullmatch('[a-f0-9]{48}',handle))
     job=JOBS/sha(handle)[:24]
     check((job/'state.json').is_file())
     state=read(job/'state.json')
+    if state.get('snapshot'):check(state['owner']==who)
+    if state.get('private'):check(private_access(state['repo'],who))
     check(state['owner']==who or (who!='oauth' and role=='read' and m in ('project_status','project_artifact')))
     if m=='project_status':return state
     if m=='project_cancel':
@@ -81,6 +107,6 @@ def api(m,a):
 if __name__=='__main__':
     os.umask(0o077)
     try:
-        req=json.loads(sys.stdin.buffer.readline(50000))
+        req=json.loads(sys.stdin.buffer.readline(1300000))
         print(json.dumps(api(req['method'],req['args'])))
     except Exception as e: print(json.dumps({'error':str(e) if type(e)==ValueError else 'invalid request'}))

@@ -16,6 +16,7 @@ def owned(job):
 def cleanup(job):
     for cid in owned(job):
         docker('rm','-fv',cid)
+    if (job/'git').exists():shutil.rmtree(job/'git')
     for name in ['src.tgz','dep.tgz','compose.json','config.json']:
         (job/name).unlink(missing_ok=True)
     return not owned(job)
@@ -111,16 +112,46 @@ def cycle(job,state):
         phase('source')
         if shutil.disk_usage(ROOT).free<10*1024**3:raise Failed('disk reserve')
         repo=cfg['repo'];ref=cfg['ref']
-        api='https://api.github.com/repos/spikeal8-maker/'+repo
-        if re.fullmatch('pr/[0-9]+',ref):ref='pull/'+ref[3:]+'/head'
-        if not re.fullmatch('[a-f0-9]{40}',ref):
-            r=requests.get(api+'/commits/'+urllib.parse.quote(ref,safe=''),timeout=15,allow_redirects=False)
-            if r.status_code!=200:raise Failed('ref HTTP '+str(r.status_code))
-            ref=r.json()['sha']
-        if not re.fullmatch('[a-f0-9]{40}',ref):raise Failed('invalid SHA')
-        state['sha']=ref
-        src=job/'src.tgz'
-        state['archive_bytes']=download('https://codeload.github.com/spikeal8-maker/'+repo+'/tar.gz/'+ref,src,350*1024**2)[0]
+        from details import allowed
+        if state.get('snapshot'):
+            if state.get('private') and repo not in allowed(ROOT,state['owner']):raise Failed('private access revoked')
+            src=job/'src.tgz'
+            digest=hashlib.sha256(src.read_bytes()).hexdigest()
+            if digest!=cfg['snapshot_sha256']:raise Failed('snapshot mismatch')
+            state.update(source='client-snapshot',client_sha=ref,archive_sha256=digest,archive_bytes=src.stat().st_size)
+        elif state.get('private'):
+            if repo not in allowed(ROOT,state['owner']):raise Failed('private access revoked')
+            keys=Path('/etc/asa-cycle-git')
+            import stat
+            for path in [keys,keys/repo,keys/'known_hosts']:
+                info=path.lstat()
+                if info.st_uid!=0 or (path==keys and (not stat.S_ISDIR(info.st_mode) or stat.S_IMODE(info.st_mode)!=0o700)) or (path!=keys and (not stat.S_ISREG(info.st_mode) or stat.S_IMODE(info.st_mode)!=0o600)):
+                    raise Failed('invalid private source permissions')
+            gitdir=job/'git'
+            src=job/'src.tgz'
+            ssh=f'/usr/bin/ssh -F /dev/null -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile={keys}/known_hosts -o HostKeyAlgorithms=ssh-ed25519 -o ConnectTimeout=8 -i {keys}/{repo}'
+            git=['prlimit','--fsize=536870912','--','git','-c','core.sshCommand='+ssh,'-c','protocol.allow=never','-c','protocol.ssh.allow=always','-c','fetch.fsckObjects=true','--git-dir='+str(gitdir)]
+            command(git+['init','--bare','-q'],binary=True)
+            if re.fullmatch('pr/[0-9]+',ref):ref='refs/pull/'+ref[3:]+'/head'
+            elif not re.fullmatch('[a-f0-9]{40}',ref):ref='refs/heads/'+ref
+            command(git+['fetch','--no-tags','--no-recurse-submodules','--depth=1','ssh://git@ssh.github.com:443/spikeal8-maker/'+repo+'.git',ref],binary=True,seconds=150)
+            sha=command(git+['rev-parse','--verify','FETCH_HEAD^{commit}'],binary=True).decode().strip()
+            if not re.fullmatch('[a-f0-9]{40}',sha) or (len(ref)==40 and '/' not in ref and ref!=sha):raise Failed('private ref mismatch')
+            command(git+['archive','--format=tar.gz','--prefix=repo/','--output='+str(src),sha],binary=True,seconds=90)
+            shutil.rmtree(gitdir)
+            if src.stat().st_size>350*1024**2:raise Failed('archive limit')
+            state.update(sha=sha,archive_bytes=src.stat().st_size,source='private-ssh')
+        else:
+            api='https://api.github.com/repos/spikeal8-maker/'+repo
+            if re.fullmatch('pr/[0-9]+',ref):ref='pull/'+ref[3:]+'/head'
+            if not re.fullmatch('[a-f0-9]{40}',ref):
+                r=requests.get(api+'/commits/'+urllib.parse.quote(ref,safe=''),timeout=15,allow_redirects=False)
+                if r.status_code!=200:raise Failed('ref HTTP '+str(r.status_code))
+                ref=r.json()['sha']
+            if not re.fullmatch('[a-f0-9]{40}',ref):raise Failed('invalid SHA')
+            state['sha']=ref
+            src=job/'src.tgz'
+            state['archive_bytes']=download('https://codeload.github.com/spikeal8-maker/'+repo+'/tar.gz/'+ref,src,350*1024**2)[0]
         phase('compose')
         password=manifest(job,cfg,state)
         command(['docker','compose','--project-name',project(job),'--file',str(job/'compose.json'),'up','-d','--no-build','--pull','never'],seconds=90)
@@ -213,6 +244,8 @@ def service():
     while True:
         work=[]
         for job,state in states():
+            if state['state']=='staging' and time.time()-state['queued']>90:
+                state['state']='interrupted'
             if state['state']=='running' or (state['state'] in DONE and not state.get('clean')):
                 if state['state']=='running':state['state']='interrupted'
                 state.update(clean=cleanup(job),finished=int(time.time()))
