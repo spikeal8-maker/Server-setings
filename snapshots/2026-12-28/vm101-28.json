@@ -1,0 +1,28 @@
+{
+  "time": "2026-12-28T17:23:00+03:00",
+  "code": "f33d2ee51973a1c3eefb1071ffd88d70785d03db",
+  "source": "OAuth HTTPS via home FRP to VM101",
+  "operations": {
+    "panel": 6,
+    "lab": 5,
+    "project": 17,
+    "passed": 28
+  },
+  "publicJob": "335dce24cb2c284ec6f16e9a",
+  "testsPassed": 1114,
+  "clean": true,
+  "privateSnapshot": {
+    "filesComparedWithGitHub": 77,
+    "profiles": [
+      "chatgpt",
+      "opencode"
+    ],
+    "checksPerProfile": 5,
+    "scope": "Two simulator functions only, result page with Chromium, not full build",
+    "clean": true,
+    "transport": "VM101 stdio via LAN"
+  },
+  "nativeChatGPT": "unconfirmed",
+  "directPrivateSSH": "pending GitHub verification",
+  "next": "Confirm GitHub read-only deploy keys and native client catalog"
+}
