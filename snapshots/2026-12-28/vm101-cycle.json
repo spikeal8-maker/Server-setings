@@ -81,7 +81,8 @@
     "preview_closed": true,
     "failed_job_exit": 23,
     "failed_job_clean": true,
-    "cancelled_job_clean": true
+    "cancelled_job_clean": true,
+    "preview_job": "65250e2300ee0f32f5b0c895"
   },
   "next": "Confirm GitHub main post-merge trigger and native ChatGPT tool discovery separately."
 }
