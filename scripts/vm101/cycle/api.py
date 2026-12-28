@@ -60,10 +60,13 @@ def submit(a,who):
         entries=list(states())
         if len(entries)>=400 or sum(s['state'] not in DONE for _,s in entries)>=16:raise ValueError('queue full')
         handle=secrets.token_hex(24)
-        job=JOBS/sha(handle)[:24];job.mkdir(mode=0o700)
+        job=JOBS/sha(handle)[:24]
+        record=dict(state='staging',queued=int(time.time()),owner=who,repo=repo,ref=ref,id=job.name,private=private_access(repo,who),snapshot=snapshot is not None)
+        job.mkdir(mode=0o700)
+        save(job/'state.json',record)
         if snapshot is not None:(job/'src.tgz').write_bytes(snapshot)
         save(job/'config.json',cfg)
-        save(job/'state.json',dict(state='queued',queued=int(time.time()),owner=who,repo=repo,ref=ref,id=job.name,private=private_access(repo,who),snapshot=snapshot is not None))
+        save(job/'state.json',dict(record,state='queued'))
     return dict(job_handle=handle,id=job.name,state='queued')
 def api(m,a):
     who,role=agent(a)

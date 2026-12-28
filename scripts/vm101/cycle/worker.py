@@ -244,6 +244,8 @@ def service():
     while True:
         work=[]
         for job,state in states():
+            if state['state']=='staging' and time.time()-state['queued']>90:
+                state['state']='interrupted'
             if state['state']=='running' or (state['state'] in DONE and not state.get('clean')):
                 if state['state']=='running':state['state']='interrupted'
                 state.update(clean=cleanup(job),finished=int(time.time()))
