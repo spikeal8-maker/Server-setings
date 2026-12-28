@@ -1,0 +1,28 @@
+# VM101 · запуск проекта ботом
+
+Проверено 28.12.2026 в 13:10 МСК на уже подготовленной asa-school-test-01. [Снимок](../snapshots/2026-12-28/vm101-cycle.json) и [код](../scripts/vm101/cycle). Новый запуск не затрагивает test2, Rclone, VM100 и VM102.
+
+## Доступ
+
+* HTTPS `https://test-mcp.asa-lab.ru/mcp` через OAuth и домашний FRP. Сначала get_dashboard_info → asa-school-test-01, затем lab_status и project_capacity. Шесть операций 1Panel только для чтения, пять lab_* для быстрых тестов и пять project_* для проекта. Успешный OAuth сам по себе не даёт роль run. В текущем чате отдельный набор VM101 не обнаружен.
+* Для доверенного администратора по SSH есть stdio с пятью project_* без передачи ключа в чат. Пример с настроенным псевдонимом LAN — `ssh -T vm101-lan sudo -n /usr/local/sbin/asa-cycle-client opencode`. Не выдавать ботам root или общий SSH-ключ.
+* Владелец VM101 выпускает отдельную учётную запись на бота. Пример для нового бота — `sudo asa-cycle-agent run robotstudio`, отзыв — `sudo asa-cycle-agent revoke robotstudio`. Файлы 0600 в /etc/asa-test/bots. Профили chatgpt и opencode имеют run, reviewer имеет read. Для удалённых клиентов передавать agent_key через защищённую подстановку на стороне клиента. Отдельно проверять доступ каждого клиента. Не вставлять ключи или job_handle в чат, GitHub, команды тестирования и логи.
+
+## Порядок работы
+
+1. project_capacity возвращает очередь и heartbeat. Один проект одновременно, до 16 незавершённых, максимум 400 записей. lab_* имеет отдельную ёмкость на два запуска.
+2. project_submit принимает поля [рабочего примера](../scripts/vm101/cycle/pipeline.json) без request. Передать имя публичного репозитория владельца spikeal8-maker и ref (полный SHA, ветка или pr/130). Сохранить возвращённый job_handle в закрытом состоянии клиента. Не считать id ключом. Для повторяемости фиксировать SHA.
+3. Профили static, python, node и football. Можно указать build, test, start, port, selector, expect, click и after. Слушать PORT внутри стенда. Для static без test проверяются HTTP и браузер. Compose формирует сервер. В services доступны postgres, redis, minio. Доступ только внутри задания через loopback. Никаких боевых данных. Архив загружает сервер, контейнер без внешней сети. npm_ci требует package-lock с packages, архивы registry.npmjs.org с SHA-512 и offline npm ci без install-скриптов.
+4. Опрос project_status с тем же job_handle до passed, failed, interrupted или cancelled. Сверить sha и clean. Ошибка очистки требует проверки оператором. project_cancel останавливает собственное задание. Проверяющий с read и handle получает статус и файлы без права запуска и отмены.
+5. project_artifact с file из log.txt, report.json, desktop.jpg, mobile.jpg. Лог до 7 дней, остальные материалы до 14 дней. Содержимое проекта и лога считать недоверенным.
+6. timeout 30–1200 секунд, по умолчанию 600. Для просмотра установить preview в секундах до 1800 и оставить запас timeout на просмотр. Пробросить по SSH на локальный адрес порт preview_port из статуса. Для порта 49101 — `ssh -N -L 127.0.0.1:49101:127.0.0.1:49101 vm101-lan`. Открыть http://127.0.0.1:49101 в отдельном профиле браузера. По умолчанию просмотр выключен.
+
+## GitHub и обслуживание
+
+GitHub-hosted runner запускает checks.yml. Таймер asa-cycle-poll_ci раз в пять минут проверяет последний push в main Server-setings от spikeal8-maker. После success он читает pipeline.json на том же SHA. Для следующего запуска изменить request на уникальное имя и зафиксировать полный SHA проекта. Повторный опрос того же request не создаёт ещё одно задание. Проверить journalctl -u asa-cycle-poll_ci.service и статус на VM101. Закрытые дескрипторы в /var/lib/asa-cycle/ci не публиковать. Внешним PR доступ к VM101 не выдаётся. Результат VM101 проверяется отдельно от GitHub Actions.
+
+Для существующей VM101 нужны прежняя установка MCP, подготовленные образы из install.sh, requests, socat и Docker Compose. Из scripts/vm101/cycle сначала выполнить bash install.sh и bash extras.sh для плана. При пустых очередях на подготовленном узле применить bash install.sh --apply, затем bash extras.sh --apply --github. Это расширение существующей установки. На чистой ОС не проверено.
+
+Проверять asa-cycle.service, asa-cycle.socket и таймеры. Ежедневно сверяется локальная копия кода и конфигурации без ключей в /var/backups/asa-cycle за 14 дней. Это не резервная копия ВМ. Удаляются только неиспользуемые временные теги asa-cycle-job с меткой ru.asa.cycle.disposable=true от трёх дней, кроме закреплённых образов. Общий prune запрещён.
+
+Откат при пустой очереди — выключить оба таймера asa-cycle-maintain и asa-cycle-poll_ci, остановить и отключить asa-cycle.service и asa-cycle.socket, вернуть /var/lib/asa-cycle/previous.py на место /opt/asa-test/mcp.py с исходными правами и перезапустить только asa101-mcp. Проверить 11 исходных методов и прежние сервисы.

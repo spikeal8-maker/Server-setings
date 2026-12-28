@@ -1,0 +1,87 @@
+{
+  "date": "2026-12-28T13:10:25+03:00",
+  "source": "ASA Home OAuth HTTPS via FRP + VM101 Docker, not native ChatGPT",
+  "host": "asa-school-test-01",
+  "code": "0d322ea4f9c639911a87d0b6454d787754aa524d",
+  "tools": {
+    "panel": 6,
+    "lab": 5,
+    "project": 5,
+    "called": 16
+  },
+  "project": "spikeal8-maker/anime-football",
+  "state": "passed",
+  "queued": 1798452576,
+  "owner": "oauth-acceptance",
+  "repo": "anime-football",
+  "ref": "98b782e4dc843e2918af343b65c600e89c33699b",
+  "id": "61025cbf6500de9135098bfb",
+  "phase": "browser",
+  "started": 1798452577,
+  "services": [
+    "minio",
+    "postgres",
+    "redis"
+  ],
+  "timeline": {
+    "source": 1798452577,
+    "compose": 1798452578,
+    "services": 1798452579,
+    "extract": 1798452581,
+    "build": 1798452582,
+    "test": 1798452583,
+    "start": 1798452621,
+    "http": 1798452622,
+    "browser": 1798452623
+  },
+  "sha": "98b782e4dc843e2918af343b65c600e89c33699b",
+  "archive_bytes": 8173685,
+  "ready": [
+    "minio",
+    "postgres",
+    "redis"
+  ],
+  "http_ms": [
+    42.9,
+    44,
+    38.4
+  ],
+  "screens": [
+    "desktop.jpg",
+    "mobile.jpg"
+  ],
+  "clean": true,
+  "finished": 1798452625,
+  "tests": {
+    "passed": 1114,
+    "failed": 0,
+    "skipped": 0,
+    "ms": 37777.505057
+  },
+  "browser": [
+    {
+      "size": "1366x800",
+      "http": 200,
+      "ready_ms": 236,
+      "clicked": true,
+      "errors": 0
+    },
+    {
+      "size": "390x844",
+      "http": 200,
+      "ready_ms": 222,
+      "clicked": true,
+      "errors": 0
+    }
+  ],
+  "cleanup": {
+    "remaining_containers": 0,
+    "existing_healthy": 7,
+    "preview_ttl_s": 70,
+    "preview_closed": true,
+    "failed_job_exit": 23,
+    "failed_job_clean": true,
+    "cancelled_job_clean": true
+  },
+  "next": "Confirm GitHub main post-merge trigger and native ChatGPT tool discovery separately."
+}
