@@ -1,0 +1,41 @@
+{
+  "host": "asa-school-test-01",
+  "vm": 101,
+  "verified": "2026-12-28T10:34:00+03:00",
+  "source": "HTTPS OAuth client on ASA Home via FRP, VM101 systemd and Docker",
+  "deployment_commit": "241a5403acce1ac11a79741db805835e1fd3dbf2",
+  "endpoint": "https://test-mcp.asa-lab.ru/mcp",
+  "panel": "2.6.2",
+  "profile": "readonly + isolated lab",
+  "upstream": "6cd495d74010e762e0ab6ce3ead31730f8ba572a",
+  "patch": "list_databases orderBy createdAt",
+  "panel_binary_sha256": "835eae068b9a1f231cdb10e85c125178f1d5cd0d5085fdc1b8f138128e10f12b",
+  "panel_code_200": [
+    "get_dashboard_info",
+    "get_system_info",
+    "list_databases",
+    "list_installed_apps",
+    "list_ssls",
+    "list_websites"
+  ],
+  "list_databases_filter": "mysql",
+  "returned_databases": 0,
+  "lab_verified": [
+    "lab_status",
+    "lab_run",
+    "lab_create",
+    "lab_exec",
+    "lab_finish"
+  ],
+  "unauthenticated_http": 401,
+  "python": 42,
+  "browser": 42,
+  "expected_node_failure": 9,
+  "abandoned_job_ttl_seconds": 5,
+  "cleanup_timer_last_success": "2026-12-28T10:33:54+03:00",
+  "remaining_containers": 0,
+  "remaining_handles": 0,
+  "existing_healthy": 7,
+  "chatgpt_direct": "PENDING",
+  "next": "Owner authorizes OAuth in ChatGPT, verify tools in chat and run lab_run."
+}
