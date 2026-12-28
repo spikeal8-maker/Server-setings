@@ -25,12 +25,16 @@ def call(m,p):
   version=p.get('protocolVersion')
   return dict(protocolVersion=version if version in ('2024-11-05','2025-03-26','2025-06-18','2025-11-25') else '2025-06-18',capabilities={'tools':{}},serverInfo={'name':'ASA Test Server VM101','version':'1.1.0'})
  if m in ('ping','notifications/initialized'):return {}
- if m=='tools/list':return {'tools':tools}
+ if m=='tools/list':
+  if len(tools)==5:
+   try:return {'tools':tools+panel.catalog()}
+   except panel.OpsError:pass
+  return {'tools':tools}
  if m in ('resources/list','prompts/list','resources/templates/list'):return {m.split('/')[0] if m!='resources/templates/list' else 'resourceTemplates':[]}
  if m!='tools/call':raise LookupError()
  toolname=p['name'];args=p.get('arguments',{})
- spec=next(x['inputSchema'] for x in tools if x['name']==toolname)
- if not isinstance(args,dict) or set(args)-set(spec['properties']) or set(spec['required'])-set(args):raise ValueError()
+ spec=next(x['inputSchema'] for x in call('tools/list',{})['tools'] if x['name']==toolname)
+ if not isinstance(args,dict) or set(args)-set(spec.get('properties') or {}) or set(spec.get('required') or [])-set(args):raise ValueError()
  if toolname in panel.FIELDS:
   return panel.metadata(toolname,args)
  with socket.socket(socket.AF_UNIX) as s:

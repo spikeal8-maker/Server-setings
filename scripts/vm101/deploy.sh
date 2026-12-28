@@ -50,4 +50,5 @@ mv "$base/mcp.py.next" "$base/mcp.py"
 systemctl restart asa101-mcp
 sleep 2
 printf '%s\n' '{"jsonrpc":"2.0","method":"tools/list","id":1}' | /usr/local/bin/asa-test-stdio | python3 -c 'import json,sys; tools=json.load(sys.stdin)["result"]["tools"];assert len(tools)==11;print([x["name"] for x in tools])'
+printf '%s\n' '{"jsonrpc":"2.0","method":"tools/call","id":2,"params":{"name":"get_system_info","arguments":{}}}' | /usr/local/bin/asa-test-stdio | python3 -c 'import json,sys; assert json.load(sys.stdin)["result"]["structuredContent"]["code"]==200'
 trap - ERR
