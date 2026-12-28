@@ -59,7 +59,7 @@ NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=true
 PrivateNetwork=yes
-InaccessiblePaths=-/run/docker.sock /etc/asa-test /etc/server-settings
+InaccessiblePaths=-/etc/asa-cycle-git -/run/docker.sock /etc/asa-test /etc/server-settings
 ReadWritePaths=/var/lib/asa-cycle
 UMask=0077
 END

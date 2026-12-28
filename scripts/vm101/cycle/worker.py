@@ -113,8 +113,14 @@ def cycle(job,state):
         if shutil.disk_usage(ROOT).free<10*1024**3:raise Failed('disk reserve')
         repo=cfg['repo'];ref=cfg['ref']
         from details import allowed
-        if repo in allowed(ROOT,state['owner']):
-            keys=ROOT/'gitkeys'
+        if state.get('private'):
+            if repo not in allowed(ROOT,state['owner']):raise Failed('private access revoked')
+            keys=Path('/etc/asa-cycle-git')
+            import stat
+            for path in [keys,keys/repo,keys/'known_hosts']:
+                info=path.lstat()
+                if info.st_uid!=0 or (path==keys and (not stat.S_ISDIR(info.st_mode) or stat.S_IMODE(info.st_mode)!=0o700)) or (path!=keys and (not stat.S_ISREG(info.st_mode) or stat.S_IMODE(info.st_mode)!=0o600)):
+                    raise Failed('invalid private source permissions')
             gitdir=job/'git'
             src=job/'src.tgz'
             ssh=f'/usr/bin/ssh -F /dev/null -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile={keys}/known_hosts -o HostKeyAlgorithms=ssh-ed25519 -o ConnectTimeout=8 -i {keys}/{repo}'

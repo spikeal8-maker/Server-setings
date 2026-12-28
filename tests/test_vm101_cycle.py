@@ -61,3 +61,11 @@ class Cycle(unittest.TestCase):
         api.save(api.ROOT/'private.json',dict(first=['demo','../bad']))
         self.assertEqual(api.api('project_repositories',a)['private'],['demo'])
         self.assertFalse(api.api('project_repositories',b)['private'])
+
+        private=api.submit(dict(repo='demo'),'first')
+        self.assertTrue(api.api('project_status',dict(a,**private))['private'])
+        with self.assertRaises(ValueError):
+            api.api('project_status',dict(private,agent_key='c'*48))
+        api.save(api.ROOT/'private.json',{})
+        with self.assertRaises(ValueError):
+            api.api('project_status',dict(a,**private))

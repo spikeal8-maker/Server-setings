@@ -2,10 +2,10 @@ import json,re,time,shutil
 from pathlib import Path
 
 def allowed(root,who):
-    policy=root/'private.json'
+    policy=Path('/etc/asa-cycle-policy.json') if root==Path('/var/lib/asa-cycle') else root/'private.json'
     if not policy.exists():return []
     names=json.loads(policy.read_bytes()).get(who,[])
-    return [n for n in names if re.fullmatch('[A-Za-z0-9][A-Za-z0-9_.-]{0,80}',n) and (root/'gitkeys'/n).is_file()]
+    return [n for n in names if re.fullmatch('[A-Za-z0-9][A-Za-z0-9_.-]{0,80}',n)]
 
 def describe(root,m,a,who,entries,done):
     now=int(time.time())

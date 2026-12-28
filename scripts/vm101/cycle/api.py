@@ -25,6 +25,12 @@ def agent(a):
     check(record.is_file())
     t=read(record)
     return t['name'],t['role']
+def private_access(repo,who):
+    import sys
+    sys.path.insert(0,str(Path(__file__).resolve().parent))
+    from details import allowed
+    return repo in allowed(ROOT,who)
+
 def submit(a,who):
     repo=a['repo']
     check(re.fullmatch('[a-zA-Z0-9][a-zA-Z0-9_.-]{0,80}',repo))
@@ -48,7 +54,7 @@ def submit(a,who):
         handle=secrets.token_hex(24)
         job=JOBS/sha(handle)[:24];job.mkdir(mode=0o700)
         save(job/'config.json',cfg)
-        save(job/'state.json',dict(state='queued',queued=int(time.time()),owner=who,repo=repo,ref=ref,id=job.name))
+        save(job/'state.json',dict(state='queued',queued=int(time.time()),owner=who,repo=repo,ref=ref,id=job.name,private=private_access(repo,who)))
     return dict(job_handle=handle,id=job.name,state='queued')
 def api(m,a):
     who,role=agent(a)
@@ -63,11 +69,12 @@ def api(m,a):
         sys.path.insert(0,str(Path(__file__).resolve().parent))
         from details import describe
         check(who!='oauth')
-        return describe(ROOT,m,a,who,list(states()),DONE)
+        return describe(ROOT,m,a,who,[(d,s) for d,s in states() if not s.get('private') or private_access(s['repo'],who)],DONE)
     handle=a['job_handle'];check(re.fullmatch('[a-f0-9]{48}',handle))
     job=JOBS/sha(handle)[:24]
     check((job/'state.json').is_file())
     state=read(job/'state.json')
+    if state.get('private'):check(private_access(state['repo'],who))
     check(state['owner']==who or (who!='oauth' and role=='read' and m in ('project_status','project_artifact')))
     if m=='project_status':return state
     if m=='project_cancel':
