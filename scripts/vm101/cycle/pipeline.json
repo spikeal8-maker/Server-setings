@@ -1,0 +1,9 @@
+{
+  "request": "football-smoke-20261228-01",
+  "repo": "anime-football",
+  "ref": "98b782e4dc843e2918af343b65c600e89c33699b",
+  "profile": "football",
+  "services": ["postgres", "redis", "minio"],
+  "click": "text=Сразу к выбору мяча",
+  "after": "Любой мяч открывает одну и ту же тренировку."
+}

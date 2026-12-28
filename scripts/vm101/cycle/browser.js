@@ -1,6 +1,6 @@
 const {chromium}=require('playwright');
 (async()=>{
- const {port,profile,selector,expect,click}=JSON.parse(process.argv[2]);
+ const {port,profile,selector,expect,click,after}=JSON.parse(process.argv[2]);
  const browser=await chromium.launch({headless:true});
  try {
  for(const [name,width,height] of [['desktop',1366,800],['mobile',390,844]]){
@@ -18,6 +18,8 @@ const {chromium}=require('playwright');
   if(!before.trim() && !await page.locator('canvas,svg,img').count())throw Error('Empty page');
   await page.screenshot({path:'/tmp/'+name+'.jpg',type:'jpeg',quality:68,timeout:10000});
   if(click)await page.locator(click).first().click({timeout:6000});
+  if(after)await page.getByText(after,{exact:false}).first().waitFor({timeout:8000});
+  if(click)await page.screenshot({path:'/tmp/'+name+'.jpg',type:'jpeg',quality:68,timeout:10000});
   console.log(JSON.stringify({name,width,height,status:response.status(),ready_ms:ready,buttons:await page.locator('button').count(),clicked:!!click,errors:faults.slice(0,6)}));
   if(faults.length)throw Error('JavaScript errors');
   await page.close();

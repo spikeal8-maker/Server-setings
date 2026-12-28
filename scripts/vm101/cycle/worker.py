@@ -1,4 +1,4 @@
-import os,sys,json,time,subprocess as sp,threading,hashlib,secrets,shutil,signal,re,tarfile,base64,urllib.parse,requests
+import os,sys,json,time,subprocess as sp,threading,hashlib,secrets,shutil,signal,re,base64,urllib.parse,requests
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from api import ROOT,JOBS,DONE,read,save,states
@@ -50,6 +50,7 @@ def cycle(job,state):
         save(job/'report.json',state);save(job/'state.json',state)
         return
     cfg=read(job/'config.json')
+    cfg.setdefault('after','')
     deadline=time.monotonic()+cfg['timeout']
     log=job/'log.txt'
     preview=None
@@ -58,6 +59,7 @@ def cycle(job,state):
         if time.monotonic()>deadline:raise Failed('deadline')
     def phase(name):
         tick()
+        save(ROOT/'health.json',dict(heartbeat=int(time.time()),phase=name))
         state.update(phase=name,state='running')
         state.setdefault('timeline',{})[name]=int(time.time())
         save(job/'state.json',state)
@@ -173,7 +175,7 @@ def cycle(job,state):
         perf=shell('for i in 1 2 3;do curl -fsS -o /dev/null -w "%{time_total}\\n" http://127.0.0.1:$PORT/;done')
         state['http_ms']=[round(float(t)*1000,1) for t in perf.splitlines()]
         phase('browser')
-        options=json.dumps({k:cfg[k] for k in ('port','profile','selector','expect','click')})
+        options=json.dumps({k:cfg[k] for k in ('port','profile','selector','expect','click','after')})
         out=command(prefix+['node','-',options],HERE/'browser.js',seconds=110)
         state['screens']=[]
         for name in ['desktop.jpg','mobile.jpg']:
@@ -220,6 +222,7 @@ def service():
                 age=time.time()-state['finished']
                 if age>7*86400:(job/'log.txt').unlink(missing_ok=True)
                 if age>14*86400:shutil.rmtree(job)
+        save(ROOT/'health.json',dict(heartbeat=int(time.time()),queued=len(work)))
         if work:
             _,job,state=min(work)
             cycle(job,state)

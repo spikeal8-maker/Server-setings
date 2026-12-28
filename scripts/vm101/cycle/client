@@ -1,0 +1,27 @@
+#!/usr/bin/python3 -I
+"""MCP stdio for an already trusted admin over SSH, bot key stays on VM101."""
+import sys,json,re,urllib.request as u
+from pathlib import Path
+who=sys.argv[1]
+if not re.fullmatch('[a-z][a-z0-9_-]{1,39}',who):sys.exit(1)
+credential=Path('/etc/asa-test/bots')/who
+auth='Bearer '+Path('/etc/asa-test/internal').read_text().strip()
+for line in sys.stdin.buffer:
+    try:
+        msg=json.loads(line)
+        if msg.get('method')=='tools/call':
+            p=msg['params']
+            if not p['name'].startswith('project_'):raise ValueError()
+            p.setdefault('arguments',{})['agent_key']=credential.read_text().strip()
+        req=u.Request('http://127.0.0.1:39481/mcp',json.dumps(msg).encode(),{'Authorization':auth,'Content-Type':'application/json'})
+        with u.urlopen(req,timeout=60) as response:
+            if response.status!=200:continue
+            data=json.load(response)
+            if msg['method']=='tools/list':
+                ts=data['result']['tools']
+                data['result']['tools']=[t for t in ts if t['name'].startswith('project_')]
+                for t in data['result']['tools']:
+                    schema=t['inputSchema'];schema['properties'].pop('agent_key',None)
+                    schema['required']=[x for x in schema.get('required',[]) if x!='agent_key']
+            print(json.dumps(data),flush=True)
+    except Exception:print(json.dumps(dict(jsonrpc='2.0',id=None,error=dict(code=-32603,message='Project request failed'))),flush=True)
