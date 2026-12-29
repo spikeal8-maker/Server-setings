@@ -26,7 +26,7 @@ def manifest(job,cfg,state):
         return dict(image=IMAGES[image],pull_policy='never',user=user,read_only=True,network_mode='service:app',cap_drop=['ALL'],security_opt=['no-new-privileges:true'],pids_limit=192,mem_limit=ram,memswap_limit=ram,cpus=cpu,tmpfs=tmp,logging=dict(driver='none'),labels={'ru.asa.cycle':tag},restart='no',stop_grace_period='2s')
     pw=secrets.token_hex(18)
     app=service('app','65534:65534','4g',2.5,['/tmp:rw,nosuid,nodev,size=2300m,mode=1777,nr_inodes=150000'])
-    app.update(network_mode='none',entrypoint=['/bin/sleep'],command=['3400'],init=True,shm_size='256m',working_dir='/tmp',environment=dict(PORT=str(cfg['port']),HOME='/tmp',DATABASE_URL='postgresql://test:'+pw+'@127.0.0.1:5432/test',REDIS_URL='redis://127.0.0.1:6379',S3_ENDPOINT='http://127.0.0.1:9000',AWS_ACCESS_KEY_ID='testonly',AWS_SECRET_ACCESS_KEY=pw))
+    app.update(network_mode='none',entrypoint=['/bin/sleep'],command=[str(max(3400,cfg['timeout']+cfg['preview']+300))],init=True,shm_size='256m',working_dir='/tmp',environment=dict(PORT=str(cfg['port']),HOME='/tmp',DATABASE_URL='postgresql://test:'+pw+'@127.0.0.1:5432/test',REDIS_URL='redis://127.0.0.1:6379',S3_ENDPOINT='http://127.0.0.1:9000',AWS_ACCESS_KEY_ID='testonly',AWS_SECRET_ACCESS_KEY=pw))
     if cfg['profile']=='asa-lab':
         app.update(mem_limit='10g',memswap_limit='10g',cpus=3,pids_limit=360,tmpfs=['/tmp:rw,exec,nosuid,nodev,size=4600m,mode=1777,nr_inodes=450000'])
     if cfg.get('npm_ci') or cfg.get('pnpm'):
@@ -222,7 +222,7 @@ def cycle(job,state):
         if asa:
             if cfg.get('full_tests'):
                 phase('vitest')
-                out=shell('cd src; export PATH=/tmp/deps/tool/node_modules/.bin:$PATH CI=true NO_COLOR=1; pnpm exec vitest run --maxWorkers=2 --reporter=dot',seconds=800)
+                out=shell('cd src; export PATH=/tmp/deps/tool/node_modules/.bin:$PATH CI=true NO_COLOR=1; pnpm exec vitest run --maxWorkers=2 --reporter=dot',seconds=3000)
                 state['vitest']=[l.strip() for l in out.decode(errors='replace').splitlines() if re.match(r'^ *Tests? (Files | +)',l)][-2:]
             phase('acceptance')
             data=command(prefix+['sh','-ec','cd src;python3 - --apply --keep-api'],HERE/'asa-check.py',seconds=240)

@@ -11,7 +11,7 @@ def issues(now,jobs,health,free):
     for d,s in jobs:
         detail=None
         if s['state']=='queued' and now-s['queued']>1800:detail='queue age'
-        if s['state']=='running' and now-s.get('phase_start',now)>900:detail='long phase'
+        if s['state']=='running' and now-s.get('phase_start',now)>(3000 if s.get('phase')=='vitest' else 1850 if s.get('phase')=='preview' else 900):detail='long phase'
         if s['state']=='failed' and now-s.get('finished',0)<3600:detail='check failed'
         if s['state'] in api.DONE and not s.get('clean'):detail='cleanup incomplete'
         if detail:alerts.append(d.name+' '+detail)

@@ -18,7 +18,7 @@ SHOT = re.compile(r'/shots/([0-9a-f]{24})/((?:desktop|mobile)\.jpg)')
 DONE = ('passed', 'failed', 'interrupted', 'cancelled')
 PHASES = ('init', 'source', 'compose', 'services', 'extract', 'dependencies',
           'build', 'test', 'start', 'http', 'browser', 'load', 'preview', 'migrate',
-          'seed', 'api', 'cleanup', 'migrations')
+          'seed', 'api', 'cleanup', 'migrations', 'acceptance', 'vitest', 'wheels')
 DIR_FLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
 
 
@@ -144,7 +144,7 @@ def collect(root):
         since = j['started'] or j['queued'] or now
         if ((state == 'staging' and now-since > 90) or
                 (state == 'queued' and now-since > 1200) or
-                (state == 'running' and ((now-since > 1260 and j['phase'] != 'preview') or
+                (state == 'running' and ((now-since > (3660 if j['repo']=='asa-lab' else 1260) and j['phase'] != 'preview') or
                                          (j['phase'] == 'preview' and now > (j['expires'] or since)+60)))):
             slow.append(j['id'][:8])
         if state in DONE and not j['clean']:

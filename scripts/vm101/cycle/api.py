@@ -47,13 +47,14 @@ def submit(a,who):
     check(profile in ('football','static','node','python','asa-lab'))
     services=a.get('services',[])
     check(isinstance(services,list) and len(services)<=3 and set(services)<=set(SERVICES))
+    max_seconds=3600 if asa and a.get('full_tests') is True else 1200
     if asa:
         services=['postgres','redis','minio']
-        a=dict(a,port=4611,timeout=a.get('timeout',1200))
+        a=dict(a,port=4611,timeout=a.get('timeout',max_seconds))
     cfg=dict(repo=repo,ref=ref,profile=profile,services=sorted(set(services)))
     for k,n in [('build',4096),('test',4096),('start',2048),('expect',200),('click',150),('after',240),('selector',150)]:
         v=a.get(k,'');check(isinstance(v,str) and len(v)<=n and '\x00' not in v);cfg[k]=v
-    for k,default,lo,hi in [('preview',0,0,1800),('timeout',600,30,1200),('port',4173,1024,65535)]:
+    for k,default,lo,hi in [('preview',0,0,1800),('timeout',600,30,max_seconds),('port',4173,1024,65535)]:
         v=a.get(k,default);check(type(v)==int and lo<=v<=hi);cfg[k]=v
     check(type(a.get('npm_ci',False))==bool)
     cfg['npm_ci']=a.get('npm_ci',False)
