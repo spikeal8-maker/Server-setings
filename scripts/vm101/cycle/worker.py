@@ -329,6 +329,8 @@ def service():
         free=int(re.search(r'MemAvailable:\s+(\d+)',Path('/proc/meminfo').read_text())[1])//1024
         item=choose(work,[v[1] for v in live.values()],free)
         save(ROOT/'health.json',dict(heartbeat=int(time.time()),queued=len(work),active=len(live),available_mib=free))
+        if item and item[2].get('profile')=='asa-lab' and docker('ps','-q','--filter','label=ru.asa.vm101.job=v1'):
+            item=None
         if item:
             _,job,state=item
             t=threading.Thread(target=launch,args=(job,state),daemon=True)

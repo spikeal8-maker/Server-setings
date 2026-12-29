@@ -25,6 +25,9 @@ install -d -m700 /var/cache/asa-cycle/{wheels,deps}
 rollback(){
   systemctl disable --now asa-cycle-pr.timer asa-cycle-monitor.timer asa-cycle-dashboard.service || true
   cp -a "$backup"/{mcp.py,definitions.py,cycle} "$base/"
+  for file in asa-cycle-dashboard.service asa-cycle-pr.service asa-cycle-pr.timer asa-cycle-monitor.service asa-cycle-monitor.timer asa-cycle.service.d/cache.conf asa-cycle-maintain.service.d/cache.conf; do
+    if [[ -f "$backup/$file" ]];then cp -a "$backup/$file" "/etc/systemd/system/$file";else rm -f "/etc/systemd/system/$file";fi
+  done
   systemctl daemon-reload
   systemctl restart asa-cycle asa101-mcp
 }
@@ -73,7 +76,7 @@ systemctl restart asa-cycle.service asa101-mcp.service
 systemctl enable --now asa-cycle-dashboard.service asa-cycle-monitor.timer
 systemctl restart asa-cycle-dashboard.service
 sleep 3
-systemctl is-active asa-cycle.service asa101-mcp.service asa-cycle-dashboard.service
+for unit in asa-cycle.service asa101-mcp.service asa-cycle-dashboard.service; do systemctl is-active "$unit";done
 curl -fsS http://127.0.0.1:49100/api -o /dev/null
 systemctl start asa-cycle-maintain.service
 trap - ERR

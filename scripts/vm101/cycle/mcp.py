@@ -39,6 +39,13 @@ def call(m,p):
  toolname=p['name'];args=p.get('arguments',{})
  spec=next(x['inputSchema'] for x in call('tools/list',{})['tools'] if x['name']==toolname)
  if not isinstance(args,dict) or set(args)-set(spec.get('properties') or {}) or set(spec.get('required') or [])-set(args):raise ValueError()
+ if toolname in ('lab_create','lab_run'):
+  with socket.socket(socket.AF_UNIX) as guard:
+   guard.settimeout(4);guard.connect('/run/asa-cycle.sock')
+   guard.sendall(b'{"method":"project_capacity","args":{}}\n')
+   status=json.loads(guard.makefile('rb').readline(32768))
+   if status.get('exclusive_busy',True):
+    return dict(content=[dict(type='text',text='ASA Lab has exclusive capacity. Retry after cleanup.')],isError=True)
  if toolname in panel.FIELDS:
   return panel.metadata(toolname,args)
  with socket.socket(socket.AF_UNIX) as s:

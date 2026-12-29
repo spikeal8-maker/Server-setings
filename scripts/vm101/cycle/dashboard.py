@@ -59,6 +59,8 @@ def inspect_job(parent, jid, photo=None):
         s = json.loads(read_file(fd, 'state.json', 131072))
         if not isinstance(s, dict) or s.get('id') != jid:
             raise ValueError('invalid state')
+        if s.get('private') or s.get('client_sha') or s.get('snapshot'):
+            raise PermissionError('operator dashboard only shows public jobs')
         screens = s.get('screens')
         screens = [f for f in ('desktop.jpg', 'mobile.jpg')
                    if isinstance(screens, list) and f in screens]
@@ -108,6 +110,8 @@ def collect(root):
                 if JOB.fullmatch(jid):
                     try:
                         jobs.append(inspect_job(parent, jid))
+                    except PermissionError:
+                        continue
                     except (ValueError, RecursionError, OSError):
                         unreadable += 1
         finally:

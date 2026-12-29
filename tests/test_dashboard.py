@@ -18,6 +18,12 @@ spec.loader.exec_module(dash)
 
 
 class DashboardTests(unittest.TestCase):
+    def test_confidential(self):
+        for flag in ['client_sha','private','snapshot']:
+            p=self.root/'jobs'/self.jid/'state.json'
+            p.write_text(json.dumps({'id':self.jid,flag:True}))
+            self.assertEqual(dash.collect(self.root)['jobs'],[])
+
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)

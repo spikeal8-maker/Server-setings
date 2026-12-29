@@ -94,7 +94,7 @@ def api(m,a):
     who,role=agent(a)
     if m=='project_capacity':
         alljobs=list(states())
-        return dict(worker=read(ROOT/'health.json') if (ROOT/'health.json').exists() else {},active=sum(s['state']=='running' for _,s in alljobs),queued=sum(s['state']=='queued' for _,s in alljobs),max_active=2,max_queue=16,exclusive=['asa-lab'],agent=who,role=role)
+        return dict(worker=read(ROOT/'health.json') if (ROOT/'health.json').exists() else {},active=sum(s['state']=='running' for _,s in alljobs),queued=sum(s['state']=='queued' for _,s in alljobs),exclusive_busy=any(s.get('profile')=='asa-lab' and s['state'] not in DONE for _,s in alljobs),max_active=2,max_queue=16,exclusive=['asa-lab'],agent=who,role=role)
     if m=='project_submit':
         check(role=='run')
         return submit(a,who)
