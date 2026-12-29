@@ -41,7 +41,7 @@ def describe(root,m,a,who,entries,done):
     if m=='project_timeline':
         steps=list(s.get('timeline',{}).items())+[('end',s.get('finished',now))]
         return dict(seconds={k:steps[i+1][1]-v for i,(k,v) in enumerate(steps[:-1])})
-    if m=='project_checks':return {k:s.get(k) for k in ('state','phase','ready','screens','http_ms','reason','clean','load','visual','acceptance','vitest')}
+    if m=='project_checks':return {k:s.get(k) for k in ('state','phase','ready','screens','http_ms','reason','clean','load','visual','acceptance','vitest','github_only','rls')}
     if m=='project_preview':
         left=max(0,s.get('expires',0)-now) if s['state']=='running' else 0
         return dict(seconds=left,port=s.get('preview_port') if left else None,bind='127.0.0.1',url=s.get('preview_url') if left else None)

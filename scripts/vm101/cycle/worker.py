@@ -36,6 +36,9 @@ def manifest(job,cfg,state):
     if 'postgres' in cfg['services']:
         db=service('postgres','999:999','768m',0.6,['/var/lib/postgresql/data:rw,uid=999,gid=999,mode=0700,size=400m','/var/run/postgresql:rw,uid=999,gid=999,mode=0755,size=4m','/tmp:size=16m'])
         db.update(environment=dict(POSTGRES_USER='test',POSTGRES_PASSWORD=pw,POSTGRES_DB='test'),command=['postgres','-c','listen_addresses=127.0.0.1','-c','shared_buffers=32MB'])
+        if cfg.get('full_tests'):
+            db.update(mem_limit='1400m',memswap_limit='1400m',cpus=1)
+            db['tmpfs'][0]=db['tmpfs'][0].replace('size=400m','size=1g')
         result['postgres']=db
     if 'redis' in cfg['services']:
         r=service('redis','999:999','256m',0.35,['/data:rw,uid=999,gid=999,size=64m','/tmp:size=8m'])
@@ -222,8 +225,12 @@ def cycle(job,state):
         if asa:
             if cfg.get('full_tests'):
                 phase('vitest')
-                out=shell('cd src; export PATH=/tmp/deps/tool/node_modules/.bin:$PATH CI=true NO_COLOR=1; pnpm exec vitest run --maxWorkers=2 --reporter=dot',seconds=3000)
-                state['vitest']=[l.strip() for l in out.decode(errors='replace').splitlines() if re.match(r'^ *Tests? (Files | +)',l)][-2:]
+                state['github_only']=['tests/admin/ai-llamacpp.pg.spec.ts','tests/admin/ai-token-budgets.pg.spec.ts']
+                out=command(prefix+['sh','-es'],HERE/'asa-vitest.sh',seconds=3000,limit=120000)
+                lines=re.sub(r'\x1b\[[0-9;]*[mK]','',out.decode(errors='replace')).splitlines()
+                state['vitest']=[l.strip() for l in lines if re.match(r'^ *Test(?: Files|s) +[0-9]',l)][-4:]
+                state['rls']='VM101_RLS_PASSED' in lines
+                if not state['rls']:raise Failed('missing RLS result')
             phase('acceptance')
             data=command(prefix+['sh','-ec','cd src;python3 - --apply --keep-api'],HERE/'asa-check.py',seconds=240)
             state['acceptance']=[json.loads(line) for line in data.splitlines() if line.startswith(b'{"asa":')]

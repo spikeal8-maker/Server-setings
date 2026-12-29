@@ -33,7 +33,7 @@ rollback(){
 }
 trap rollback ERR
 systemctl stop asa-cycle.service
-for f in api.py worker.py details.py pr_ci.py monitor.py maintain.py browser.js dashboard.py loadtest.py visual.js wheels.py asa-check.py asa-build.sh presets.json;do install -m644 "$f" "$base/cycle/";done
+for f in api.py worker.py details.py pr_ci.py monitor.py maintain.py browser.js dashboard.py loadtest.py visual.js wheels.py asa-check.py asa-build.sh asa-vitest.sh presets.json;do install -m644 "$f" "$base/cycle/";done
 install -m644 definitions.py mcp.py "$base/"
 mkdir -p /etc/systemd/system/asa-cycle.service.d
 printf '[Service]\nReadWritePaths=/var/cache/asa-cycle\n' >/etc/systemd/system/asa-cycle.service.d/cache.conf
