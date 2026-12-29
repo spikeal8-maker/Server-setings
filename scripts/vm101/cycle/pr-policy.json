@@ -3,5 +3,5 @@
   "anime-football":{"authors":["spikeal8-maker"],"base":"main","job":{"profile":"football"}},
   "asa-lab":{"authors":["spikeal8-maker"],"base":"main","job":{"profile":"asa-lab","timeout":1200}}
  },
- "max_new":1,"max_pages":2,"report":false
+ "max_age_hours":24,"max_new":1,"max_pages":2,"report":false
 }

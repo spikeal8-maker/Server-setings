@@ -37,6 +37,13 @@ class PR(unittest.TestCase):
     def poll(self):
         return ci.run(self.config,self.folder,apply=True,token='dummy' if self.config.get('report') else None)
 
+    def test_new_work_only(self):
+        self.config['max_age_hours']=24
+        self.http.return_value=[row(1),dict(row(2),updated_at='2026-01-01T04:30:00Z'),
+          dict(row(3),updated_at='2026-01-02T18:29:00Z'),dict(row(4),updated_at='invalid')]
+        with patch.object(ci.time,'time',return_value=ci.datetime.fromisoformat('2026-01-02T18:30:00+00:00').timestamp()):
+            self.poll()
+        self.assertEqual([s['ref'] for d,s in ci.api.states()],[row(3)['head']['sha']])
     def test_rotation_and_failed_page(self):
         self.config['repos']['sample2']=self.config['repos']['sample']
         self.config['max_pages']=1
@@ -118,7 +125,7 @@ class PR(unittest.TestCase):
             self.poll()
             self.poll()
             publish.assert_called_once_with('sample',s['ref'],'success','dummy',False)
-        self.http.assert_called_with('sample/pulls?state=open&sort=created&direction=asc&per_page=100&page=1')
+        self.http.assert_called_with('sample/pulls?state=open&sort=updated&direction=desc&per_page=100&page=1')
 
     def test_wrong_sha(self):
         self.config['report']=True

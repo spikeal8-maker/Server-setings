@@ -1,5 +1,6 @@
 """Opt-in polling of trusted open public PRs. Plan unless --apply."""
 import argparse
+from datetime import datetime
 import fcntl
 import json
 import os
@@ -27,8 +28,10 @@ def require(ok):
 
 
 def validate(c):
-    require(isinstance(c, dict) and not set(c)-{'repos','report','max_new','max_pages'})
+    require(isinstance(c, dict) and not set(c)-{'repos','report','max_new','max_pages','max_age_hours'})
     require(type(c.get('report', False)) is bool)
+    age=c.get('max_age_hours',0)
+    require(type(age) is int and 0<=age<=720)
     for k in ('max_new', 'max_pages'):
         require(type(c.get(k, 1)) is int and 1 <= c.get(k, 1) <= 4)
     require(isinstance(c['repos'], dict) and 1 <= len(c['repos']) <= 32)
@@ -50,6 +53,15 @@ def validate(c):
             if k in job:
                 require(isinstance(job[k],str) and len(job[k])<=n and '\x00' not in job[k])
     return c
+
+
+def recent(row,now,hours):
+    if not hours:return True
+    try:
+        when=datetime.fromisoformat(row['updated_at'].replace('Z','+00:00'))
+        return when.tzinfo is not None and now-hours*3600<=when.timestamp()<=now+120
+    except (ValueError,TypeError,KeyError,AttributeError,OverflowError,OSError):
+        return False
 
 
 def eligible(repo, p, row):
@@ -156,14 +168,14 @@ def run(c, folder, apply=False, fixture=None, token=None):
             raise ValueError('private policy conflict')
         try:
             rows = (fixture.get(repo,[])[100*(page-1):100*page] if fixture is not None
-                    else github(repo+f"/pulls?state=open&sort=created&direction=asc&per_page=100&page={page}"))
+                    else github(repo+f"/pulls?state=open&sort=updated&direction=desc&per_page=100&page={page}"))
             require(isinstance(rows,list) and len(rows)<=100)
         except Exception as exc:
             print('Page pending',repo,page,type(exc).__name__)
             errors += 1
             continue
         for row in rows:
-            if not eligible(repo,p,row):
+            if not eligible(repo,p,row) or not recent(row,now,c.get('max_age_hours',0)):
                 continue
             rev = row['head']['sha']
             key = repo+'/'+rev
