@@ -10,9 +10,10 @@ const {chromium}=require('playwright');
   const start=Date.now();
   const response=await page.goto(base,{waitUntil:'domcontentloaded',timeout:25000});
   if(!response.ok())throw Error('HTTP '+response.status());
-  const target=selector||(profile==='football'?'#root > :not(.game-boot)':'body');
+  const target=selector||(profile==='asa-lab'?'#guestSignIn:visible, #root button:visible, #root a:visible':'')||(profile==='football'?'#root > :not(.game-boot)':'body');
   await page.locator(target).first().waitFor({state:'visible',timeout:25000});
   if(expect)await page.getByText(expect,{exact:false}).first().waitFor({timeout:10000});
+  if(profile==="asa-lab"){await page.getByText(/Войти|Регистрация|Вход/).filter({visible:true}).first().waitFor({state:"visible",timeout:12000});await page.evaluate(()=>document.fonts.ready);}
   const ready=Date.now()-start;
   const before=await page.locator('body').innerText();
   if(!before.trim() && !await page.locator('canvas,svg,img').count())throw Error('Empty page');

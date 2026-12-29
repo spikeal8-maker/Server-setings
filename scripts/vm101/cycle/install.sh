@@ -34,7 +34,7 @@ ids={k:subprocess.check_output(['docker','image','inspect','-f','{{.Id}}',v],tex
 pathlib.Path('/var/lib/asa-cycle/images.json').write_text(json.dumps(ids))
 PY
 install -m700 agentctl /usr/local/sbin/asa-cycle-agent
-install -m644 api.py worker.py details.py browser.js bridge.py "$base/cycle/"
+install -m644 api.py worker.py details.py browser.js bridge.py asa-check.py asa-build.sh asa-vitest.sh loadtest.py visual.js wheels.py presets.json "$base/cycle/"
 install -m644 definitions.py "$base/"
 install -m644 mcp.py "$base/mcp.py.next"
 cat >/etc/systemd/system/asa-cycle.socket <<'END'
