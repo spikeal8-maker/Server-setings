@@ -1,5 +1,7 @@
 # Server-setings — эталон Ubuntu / 1Panel / OpenResty / Tailscale
 
+**VM101 · 29.12.2026, 20:17 МСК** — [переезд тестового ASA Lab, 1Panel и MCP с H-03](docs/VM101-H03.md).
+
 **VM101 · 29.12.2026** — [ASA Lab, PostgreSQL, очередь PR, панель и автоочистка](docs/VM101-SUITE.md).
 
 
