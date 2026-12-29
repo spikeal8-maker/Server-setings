@@ -80,7 +80,7 @@ class Snapshot(unittest.TestCase):
                      '.npmrc','../a','/b',':(exclude)c','--all','keys/config']:
             with self.assertRaises(ValueError):
                 c.safe_name(name)
-        for text in ['-----BEGIN OPENSSH PRIVATE KEY-----','api_key = "example"',
+        for text in ['-----BEGIN SYNTHETIC PRIVATE KEY-----','api_key = "example"',
                      'https://user:pw@example.invalid','ghp_'+'a'*36,'xx\0yy']:
             with self.assertRaises(ValueError):
                 c.screen(text)
