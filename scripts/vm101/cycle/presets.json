@@ -1,0 +1,42 @@
+{
+  "ASA-CAD": {
+    "profile": "node",
+    "mode": "unit",
+    "test": "node --experimental-strip-types --input-type=module - <<'VM101_TEST'\nimport assert from 'node:assert/strict'\nimport * as cad from './src/application/SketchMeasurementGeometry.ts'\nconst line=(from,to)=>({type:'line',data:{from,to}})\nconst horizontal=line([0,0],[6,0])\nconst vertical=line([3,-2],[3,2])\nassert.equal(cad.lineAngleDegrees(horizontal,vertical),90)\nassert.equal(cad.lineAngleDegrees(horizontal,line([4,3],[4,3])),undefined)\nconst edge=cad.toMeasureCurve(horizontal)\nassert.equal(cad.curveDistance(edge,cad.toMeasureCurve(vertical)),0)\nconst circle=cad.toMeasureCurve({type:'circle',data:{center:[3,7],diameter:4}})\nassert.equal(cad.curveDistance(edge,circle),5)\nassert.equal(cad.curveDistance(circle,edge),5)\nassert.equal(cad.curveDistance(edge,{...circle,c:[3,2]}),0)\nconsole.log('PASS sketch angles, degenerate lines, crossing, clearance and tangency')\nVM101_TEST\n",
+    "build": "true",
+    "start": "",
+    "npm_ci": false
+  },
+  "asa-robotics-studio": {
+    "profile": "node",
+    "mode": "unit",
+    "test": "node --experimental-strip-types --input-type=module - <<'VM101_TEST'\nimport assert from 'node:assert/strict'\nimport * as sim from './src/sensor-program-v29.js'\nconst state={robot:{parts:{sensor:'sensor-hcsr04'}},sim:{distance:0.75}}\nassert.equal(sim.readRangeProgramValueV29(state,'primary'),75)\nassert.throws(()=>sim.readRangeProgramValueV29(state,'rear'))\nstate.sim.sensorConnected=false\nassert.equal(sim.readRangeProgramValueV29(state,'primary'),999)\nassert.equal(sim.lineProgramIndexV29('rear_right'),4)\nassert.equal(sim.distanceProgramCodeV29('left2',true),'sensors.distance_cm(\"left2\")')\nassert.equal(sim.lineProgramCodeV29('rear_left','line',false),'sensors.line(LineSensor::RearLeft)')\nassert.throws(()=>sim.rangeProgramIndexV29('missing'))\nconsole.log('PASS v29 sensor distance, disconnected and absent channels, Python and C++ expressions')\nVM101_TEST\n",
+    "build": "true",
+    "start": "",
+    "npm_ci": false
+  },
+  "electro-venik": {
+    "profile": "node",
+    "mode": "unit",
+    "test": "node --experimental-strip-types --input-type=module - <<'VM101_TEST'\nimport assert from 'node:assert/strict'\nimport * as board from './frontend/src/lib/scene.ts'\nconst pin=(id,kind)=>({id,label:id,kind})\nconst catalog=[{slug:'source',footprint:{pins:[pin('v','power'),pin('g','ground')]}},\n  {slug:'switch',footprint:{pins:[pin('a','digital'),pin('b','digital')]}}]\nconst parts=catalog.map(({slug})=>({id:slug,title:slug,componentSlug:slug}))\nconst wire=(from,to)=>({from:{partId:'source',pinId:from},to:{partId:'switch',pinId:to}})\nconst wires=[wire('v','a'),wire('g','b')]\nconst signals=nets=>Object.values(board.calculateNetSignals(nets,new Set())).sort()\nconst open=board.calculateNets(parts,wires,catalog)\nassert.deepEqual(signals(open),['ground','high'])\nconst closed=board.calculateNets(parts,wires,catalog,{switch:[['a','b']]})\nassert.equal(closed.length,1)\nassert.equal(closed[0].nodes.length,4)\nassert.deepEqual(signals(closed),['conflict'])\nassert.deepEqual(signals(board.calculateNets(parts,wires,catalog)),['ground','high'])\nconsole.log('PASS net analysis, open switch, short circuit and recovery')\nVM101_TEST\n",
+    "build": "true",
+    "start": "",
+    "npm_ci": false
+  },
+  "izo-asa-platform": {
+    "profile": "node",
+    "mode": "unit",
+    "test": "node --experimental-strip-types --input-type=module - <<'VM101_TEST'\nimport assert from 'node:assert/strict'\nimport * as chat from './apps/web/src/shell/chat/modelCatalog.ts'\nimport {canonicalRoute} from './apps/web/src/shell/navigation.ts'\nconst model={id:'demo',label:'Синтетическая модель',provider:'openrouter'}\nconst other={id:'test',label:'Тест',provider:'deepseek'}\nassert.equal(chat.modelAvailable(model,[]),false)\nassert.equal(chat.modelAvailable(model,[{provider:'deepseek',verified:true}]),false)\nassert.equal(chat.modelAvailable(model,[{provider:'openrouter',verified:false}]),false)\nassert.equal(chat.modelAvailable(model,[{provider:'openrouter',verified:true}]),true)\nconst groups=chat.groupedTextModels([model,other])\nassert.equal(groups.length,2)\nassert.deepEqual(groups.find(g=>g.provider==='openrouter').models,[model])\nassert.ok(chat.modelSearchText(model).includes('синтетическая'))\nassert.equal(canonicalRoute('/studio/image'),'/image')\nassert.equal(canonicalRoute('/studio/chat'),'/')\nassert.equal(canonicalRoute('/gallery'),'/gallery')\nconsole.log('PASS chat catalog grouping, display availability, search and workspace routes')\nVM101_TEST\n",
+    "build": "true",
+    "start": "",
+    "npm_ci": false
+  },
+  "Publikator": {
+    "profile": "node",
+    "mode": "unit",
+    "test": "node --experimental-strip-types --input-type=module - <<'VM101_TEST'\nimport assert from 'node:assert/strict'\nimport {resolveLocalSchedule as local,resolveExactSchedule as exact} from './src/schedule-time.ts'\nassert.equal(local('2026-01-17T10:15','Europe/Moscow').scheduledAtUtc,'2026-01-17T07:15:00.000Z')\nassert.equal(exact('2026-01-17T10:15:00+03:00','UTC').scheduledAtUtc,'2026-01-17T07:15:00.000Z')\nassert.throws(()=>exact('2026-01-17T10:15'))\nconst berlin='Europe/Berlin'\nassert.throws(()=>local('2026-03-29T02:30',berlin))\nconst fold='2026-10-25T02:30'\nassert.throws(()=>local(fold,berlin))\nassert.equal(local(fold,berlin,'earlier').scheduledAtUtc,'2026-10-25T00:30:00.000Z')\nassert.equal(local(fold,berlin,'later').scheduledAtUtc,'2026-10-25T01:30:00.000Z')\nconsole.log('PASS schedule timezone conversion, required offset, missing and repeated local times')\nVM101_TEST\n",
+    "build": "true",
+    "start": "",
+    "npm_ci": false
+  }
+}

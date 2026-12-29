@@ -37,9 +37,19 @@ def submit(a,who):
     ref=a.get('ref','main')
     check(re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._/-]{0,149}',ref) and '..' not in ref)
     profile=a.get('profile','static')
-    check(profile in ('football','static','node','python'))
+    if a.get('preset'):
+        check(a['preset'] is True)
+        preset=read(Path(__file__).resolve().parent/'presets.json')[repo]
+        a=dict(a,**preset)
+        profile=a['profile']
+    asa=profile=='asa-lab'
+    check(not asa or repo=='asa-lab')
+    check(profile in ('football','static','node','python','asa-lab'))
     services=a.get('services',[])
     check(isinstance(services,list) and len(services)<=3 and set(services)<=set(SERVICES))
+    if asa:
+        services=['postgres','redis','minio']
+        a=dict(a,port=4611,timeout=a.get('timeout',1200))
     cfg=dict(repo=repo,ref=ref,profile=profile,services=sorted(set(services)))
     for k,n in [('build',4096),('test',4096),('start',2048),('expect',200),('click',150),('after',240),('selector',150)]:
         v=a.get(k,'');check(isinstance(v,str) and len(v)<=n and '\x00' not in v);cfg[k]=v
@@ -47,6 +57,18 @@ def submit(a,who):
         v=a.get(k,default);check(type(v)==int and lo<=v<=hi);cfg[k]=v
     check(type(a.get('npm_ci',False))==bool)
     cfg['npm_ci']=a.get('npm_ci',False)
+    cfg['mode']=a.get('mode','web')
+    check(cfg['mode'] in ('unit','api','web'))
+    check(not asa or cfg['mode']=='web')
+    check(cfg['mode']!='unit' or (cfg['test'].strip() and not cfg['preview']))
+    cfg['probe']=a.get('probe','/health/ready' if asa else '/')
+    check(re.fullmatch(r'/[A-Za-z0-9._/-]{0,150}',cfg['probe']) and '..' not in cfg['probe'] and '//' not in cfg['probe'])
+    for k,default,lo,hi in [('requests',60 if asa else 0,0,200),('clients',4,1,8)]:
+        v=a.get(k,default);check(type(v)==int and lo<=v<=hi);cfg[k]=v
+    for k in ('wheels','pnpm','full_tests'):
+        cfg[k]=a.get(k,False)
+        check(type(cfg[k])==bool)
+    check(not cfg['full_tests'] or asa)
     snapshot=None
     if 'snapshot_b64' in a or 'snapshot_sha256' in a:
         import base64
@@ -58,10 +80,10 @@ def submit(a,who):
     with (ROOT/'queue.lock').open('a') as lock:
         fcntl.flock(lock,fcntl.LOCK_EX)
         entries=list(states())
-        if len(entries)>=400 or sum(s['state'] not in DONE for _,s in entries)>=16:raise ValueError('queue full')
+        if sum(s['state'] not in DONE for _,s in entries)>=16:raise ValueError('queue full')
         handle=secrets.token_hex(24)
         job=JOBS/sha(handle)[:24]
-        record=dict(state='staging',queued=int(time.time()),owner=who,repo=repo,ref=ref,id=job.name,private=private_access(repo,who),snapshot=snapshot is not None)
+        record=dict(state='staging',queued=int(time.time()),owner=who,repo=repo,profile=profile,mode=cfg['mode'],ref=ref,id=job.name,private=private_access(repo,who),snapshot=snapshot is not None)
         job.mkdir(mode=0o700)
         save(job/'state.json',record)
         if snapshot is not None:(job/'src.tgz').write_bytes(snapshot)
@@ -72,7 +94,7 @@ def api(m,a):
     who,role=agent(a)
     if m=='project_capacity':
         alljobs=list(states())
-        return dict(worker=read(ROOT/'health.json') if (ROOT/'health.json').exists() else {},active=sum(s['state']=='running' for _,s in alljobs),queued=sum(s['state']=='queued' for _,s in alljobs),max_active=1,max_queue=16,agent=who,role=role)
+        return dict(worker=read(ROOT/'health.json') if (ROOT/'health.json').exists() else {},active=sum(s['state']=='running' for _,s in alljobs),queued=sum(s['state']=='queued' for _,s in alljobs),max_active=2,max_queue=16,exclusive=['asa-lab'],agent=who,role=role)
     if m=='project_submit':
         check(role=='run')
         return submit(a,who)

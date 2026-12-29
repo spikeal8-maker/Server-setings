@@ -15,7 +15,7 @@ def describe(root,m,a,who,entries,done):
     if m=='project_repositories':
         return dict(public='spikeal8-maker',private=allowed(root,who))
     if m=='project_profiles':
-        return dict(profiles=dict(static='HTTP',node='npm run build --if-present, npm test --if-present, npm start',python='unittest discover, http.server',football='bundle.cjs, test.cjs, worker/preview.mjs'),services=['postgres','redis','minio'],network='offline',npm='locked sha512 only, ignore install scripts')
+        return dict(asa_lab='asa-lab (exclusive)',modes=['unit','api','web'],presets=sorted(json.loads(Path(__file__).with_name('presets.json').read_bytes())),profiles=dict(static='HTTP',node='npm run build --if-present, npm test --if-present, npm start',python='unittest discover, http.server',football='bundle.cjs, test.cjs, worker/preview.mjs'),services=['postgres','redis','minio'],network='offline',npm='locked sha512 only, ignore install scripts')
     if m=='project_health':
         return dict(worker=json.loads((root/'health.json').read_bytes()),free_bytes=shutil.disk_usage(root).free,reserve_bytes=10*1024**3)
     if m=='project_queue':
@@ -41,14 +41,14 @@ def describe(root,m,a,who,entries,done):
     if m=='project_timeline':
         steps=list(s.get('timeline',{}).items())+[('end',s.get('finished',now))]
         return dict(seconds={k:steps[i+1][1]-v for i,(k,v) in enumerate(steps[:-1])})
-    if m=='project_checks':return {k:s.get(k) for k in ('state','phase','ready','screens','http_ms','reason','clean')}
+    if m=='project_checks':return {k:s.get(k) for k in ('state','phase','ready','screens','http_ms','reason','clean','load','visual','acceptance','vitest')}
     if m=='project_preview':
         left=max(0,s.get('expires',0)-now) if s['state']=='running' else 0
-        return dict(seconds=left,port=s.get('preview_port') if left else None,bind='127.0.0.1')
+        return dict(seconds=left,port=s.get('preview_port') if left else None,bind='127.0.0.1',url=s.get('preview_url') if left else None)
     if m=='project_cleanup':
         return dict(clean=s.get('clean'),files=sorted(p.name for p in job.iterdir()),expires=s['finished']+14*86400 if s.get('finished') else None)
     if m=='project_compare':
         _,other=get(a['other_handle'])
         if other['repo']!=s['repo']:raise ValueError('different projects')
-        return dict(runs=[dict(sha=x.get('sha'),state=x['state'],seconds=elapsed(x),http_ms=x.get('http_ms')) for x in (s,other)])
+        return dict(runs=[dict(sha=x.get('sha'),state=x['state'],seconds=elapsed(x),http_ms=x.get('http_ms'),load=x.get('load'),visual=x.get('visual')) for x in (s,other)])
     raise ValueError('unknown method')

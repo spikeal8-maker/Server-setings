@@ -27,6 +27,9 @@ def manifest(job,cfg,state):
     pw=secrets.token_hex(18)
     app=service('app','65534:65534','4g',2.5,['/tmp:rw,nosuid,nodev,size=2300m,mode=1777,nr_inodes=150000'])
     app.update(network_mode='none',entrypoint=['/bin/sleep'],command=['3400'],init=True,shm_size='256m',working_dir='/tmp',environment=dict(PORT=str(cfg['port']),HOME='/tmp',DATABASE_URL='postgresql://test:'+pw+'@127.0.0.1:5432/test',REDIS_URL='redis://127.0.0.1:6379',S3_ENDPOINT='http://127.0.0.1:9000',AWS_ACCESS_KEY_ID='testonly',AWS_SECRET_ACCESS_KEY=pw))
+    if cfg['profile']=='asa-lab':
+        app.update(mem_limit='10g',memswap_limit='10g',cpus=3,pids_limit=360,tmpfs=['/tmp:rw,nosuid,nodev,size=4600m,mode=1777,nr_inodes=450000'])
+    app['environment'].update(PYTHONPATH='/tmp/pythonlibs',VM101_REV=state.get('sha',state['ref']))
     result={'app':app}
     if 'postgres' in cfg['services']:
         db=service('postgres','999:999','768m',0.6,['/var/lib/postgresql/data:rw,uid=999,gid=999,mode=0700,size=400m','/var/run/postgresql:rw,uid=999,gid=999,mode=0755,size=4m','/tmp:size=16m'])
@@ -52,6 +55,9 @@ def cycle(job,state):
         return
     cfg=read(job/'config.json')
     cfg.setdefault('after','')
+    cfg.setdefault('mode','web')
+    cfg.setdefault('probe','/')
+    asa=cfg['profile']=='asa-lab'
     deadline=time.monotonic()+cfg['timeout']
     log=job/'log.txt'
     preview=None
@@ -60,7 +66,7 @@ def cycle(job,state):
         if time.monotonic()>deadline:raise Failed('deadline')
     def phase(name):
         tick()
-        save(ROOT/'health.json',dict(heartbeat=int(time.time()),phase=name))
+        state['phase_start']=int(time.time())
         state.update(phase=name,state='running')
         state.setdefault('timeline',{})[name]=int(time.time())
         save(job/'state.json',state)
@@ -177,6 +183,19 @@ def cycle(job,state):
         phase('extract')
         command(prefix+['sh','-ec','mkdir /tmp/src; tar xzf - -C /tmp/src --strip-components=1 --no-same-owner --no-same-permissions'],src)
         src.unlink()
+        if asa or cfg.get('pnpm'):
+            phase('dependencies')
+            lock=shell('sha256sum /tmp/src/pnpm-lock.yaml',binary=True).decode().split()[0]
+            if not re.fullmatch('[a-f0-9]{64}',lock):raise Failed('lock hash')
+            cache=Path('/var/cache/asa-cycle/deps')/(lock+'.tar')
+            if not cache.is_file():raise Failed('pnpm lock needs prefetch')
+            command(prefix+['sh','-ec','mkdir /tmp/deps;tar xf - -C /tmp/deps --no-same-owner --no-same-permissions'],cache)
+            state['pnpm_lock']=lock
+            if not asa:shell('cd src; /tmp/deps/tool/node_modules/.bin/pnpm install --offline --frozen-lockfile --store-dir /tmp/deps/store --ignore-scripts')
+        if cfg.get('wheels'):
+            phase('wheels')
+            from wheels import install
+            state['wheels']=install(shell,command,prefix,job,tick)
         if cfg['npm_ci']:
             phase('dependencies')
             lock=json.loads(shell('cat /tmp/src/package-lock.json',limit=3000000,binary=True))
@@ -193,26 +212,55 @@ def cycle(job,state):
         football=cfg['profile']=='football'
         node=cfg['profile']=='node'
         build=cfg['build'] or ('node bundle.cjs' if football else 'npm run build --if-present' if node else 'true')
-        shell('cd src\n'+build)
+        if asa:
+            command(prefix+['sh','-es'],HERE/'asa-build.sh',seconds=530)
+        else:shell('cd src\n'+build)
         phase('test')
         test=cfg['test'] or ('node --test test.cjs' if football else 'npm test --if-present' if node else 'python3 -m unittest discover' if cfg['profile']=='python' else 'true')
-        shell('cd src\n'+test,seconds=520)
-        phase('start')
-        start=cfg['start'] or ('node worker/preview.mjs' if football else 'npm start' if node else 'python3 -m http.server "$PORT" --bind 127.0.0.1')
-        command(['docker','exec','-d','-w','/tmp/src',app,'sh','-ec','exec >/tmp/app.log 2>&1\n'+start])
+        if asa:
+            if cfg.get('full_tests'):
+                phase('vitest')
+                out=shell('cd src; export PATH=/tmp/deps/tool/node_modules/.bin:$PATH CI=true NO_COLOR=1; pnpm exec vitest run --maxWorkers=2 --reporter=dot',seconds=800)
+                state['vitest']=[l.strip() for l in out.decode(errors='replace').splitlines() if re.match(r'^ *Tests? (Files | +)',l)][-2:]
+            phase('acceptance')
+            data=command(prefix+['sh','-ec','cd src;python3 - --apply --keep-api'],HERE/'asa-check.py',seconds=240)
+            state['acceptance']=[json.loads(line) for line in data.splitlines() if line.startswith(b'{"asa":')]
+            if not state['acceptance'] or state['acceptance'][-1].get('asa')!='passed':raise Failed('acceptance failed')
+        else:
+            shell('cd src\n'+test,seconds=520)
+            if cfg['mode']=='unit':
+                state['state']='passed'
+                return
+            phase('start')
+            start=cfg['start'] or ('node worker/preview.mjs' if football else 'npm start' if node else 'python3 -m http.server "$PORT" --bind 127.0.0.1')
+            command(['docker','exec','-d','-w','/tmp/src',app,'sh','-ec','exec >/tmp/app.log 2>&1\n'+start])
         port=cfg['port']
-        shell('for i in $(seq 1 50); do if curl --max-time 2 -fsS -o /dev/null http://127.0.0.1:$PORT/; then exit 0; fi; sleep .4; done; tail -c 2048 /tmp/app.log; exit 1',seconds=40)
+        shell('for i in $(seq 1 50); do if curl --max-time 2 -fsS -o /dev/null http://127.0.0.1:$PORT'+cfg['probe']+'; then exit 0; fi; sleep .4; done; tail -c 2048 /tmp/app.log; exit 1',seconds=40)
         phase('http')
-        perf=shell('for i in 1 2 3;do curl -fsS -o /dev/null -w "%{time_total}\\n" http://127.0.0.1:$PORT/;done')
+        perf=shell('for i in 1 2 3;do curl -fsS -o /dev/null -w "%{time_total}\\n" http://127.0.0.1:$PORT'+cfg['probe']+';done')
         state['http_ms']=[round(float(t)*1000,1) for t in perf.splitlines()]
-        phase('browser')
-        options=json.dumps({k:cfg[k] for k in ('port','profile','selector','expect','click','after')})
-        out=command(prefix+['node','-',options],HERE/'browser.js',seconds=110)
-        state['screens']=[]
-        for name in ['desktop.jpg','mobile.jpg']:
-            raw=command(prefix+['cat','/tmp/'+name],limit=650000,binary=True,seconds=8)
-            if not raw.startswith(b'\xff\xd8') or not raw.endswith(b'\xff\xd9'):raise Failed('invalid JPEG')
-            (job/name).write_bytes(raw);state['screens'].append(name)
+        if cfg.get('requests'):
+            phase('load')
+            metrics=command(prefix+['python3','-I','-',str(port),cfg['probe'],str(cfg['requests']),str(cfg['clients'])],HERE/'loadtest.py',seconds=90)
+            state['load']=json.loads(metrics)
+            if state['load']['errors']:raise Failed('load errors')
+        if cfg['mode']=='web':
+            phase('browser')
+            options=json.dumps({k:cfg[k] for k in ('port','profile','selector','expect','click','after')})
+            out=command(prefix+['node','-',options],HERE/'browser.js',seconds=110)
+            state['screens']=[]
+            for name in ['desktop.jpg','mobile.jpg']:
+                raw=command(prefix+['cat','/tmp/'+name],limit=650000,binary=True,seconds=8)
+                if not raw.startswith(b'\xff\xd8') or not raw.endswith(b'\xff\xd9'):raise Failed('invalid JPEG')
+                (job/name).write_bytes(raw);state['screens'].append(name)
+            if not state.get('private') and not state.get('snapshot'):
+                previous=[(s['finished'],d) for d,s in states() if s['state']=='passed' and s['owner']==state['owner'] and s['repo']==repo and s.get('profile')==cfg['profile'] and s.get('screens') and not s.get('private') and not s.get('snapshot')]
+                if previous:
+                    baseline=max(previous)[1]
+                    for name in ('desktop.jpg','mobile.jpg'):
+                        command(prefix+['sh','-ec','cat > /tmp/base-'+name],baseline/name)
+                    state['visual']=json.loads(command(prefix+['node','-'],HERE/'visual.js',seconds=40))
+                    state['visual']['baseline']=baseline.name
         if cfg['preview']:
             deadline=time.monotonic()+cfg['preview']+5
             bridge='EXEC:/usr/bin/docker exec -i '+app+' python3 /tmp/bridge.py '+str(port)
@@ -223,6 +271,7 @@ def cycle(job,state):
                 if preview.poll() is None:break
             else:raise Failed('preview unavailable')
             state['preview_port']=local
+            state['preview_url']=f'http://{job.name}.localhost:{local}/'
             state['expires']=int(time.time()+cfg['preview'])
             phase('preview')
             while time.time()<state['expires']:tick();time.sleep(.4)
@@ -234,16 +283,38 @@ def cycle(job,state):
         if preview and preview.poll() is None:
             os.killpg(preview.pid,signal.SIGTERM);preview.wait()
         state.pop('preview_port',None)
+        state.pop('preview_url',None)
         state['clean']=False
         try:state['clean']=cleanup(job)
         finally:
             state['finished']=int(time.time())
             save(job/'report.json',state);save(job/'state.json',state)
 
+def launch(job,state):
+    try:
+        cycle(job,state)
+    except Exception as exc:
+        print('Job requires reconciliation',job.name,type(exc).__name__,flush=True)
+
+def choose(work,active,free):
+    """Run two bounded jobs or one ASA build. Preserve FIFO for heavy work."""
+    if not work or len(active)>=2 or 'asa-lab' in active:return None
+    item=min(work)
+    heavy=item[2].get('profile')=='asa-lab'
+    if heavy and active:return None
+    need=11000 if heavy else 6800
+    return item if free>=need else None
+
 def service():
+    live={}
     while True:
         work=[]
+        for path,(thread,profile) in list(live.items()):
+            if not thread.is_alive():
+                thread.join()
+                del live[path]
         for job,state in states():
+            if job in live:continue
             if state['state']=='staging' and time.time()-state['queued']>90:
                 state['state']='interrupted'
             if state['state']=='running' or (state['state'] in DONE and not state.get('clean')):
@@ -255,10 +326,14 @@ def service():
                 age=time.time()-state['finished']
                 if age>7*86400:(job/'log.txt').unlink(missing_ok=True)
                 if age>14*86400:shutil.rmtree(job)
-        save(ROOT/'health.json',dict(heartbeat=int(time.time()),queued=len(work)))
-        if work:
-            _,job,state=min(work)
-            cycle(job,state)
-        else:time.sleep(2)
+        free=int(re.search(r'MemAvailable:\s+(\d+)',Path('/proc/meminfo').read_text())[1])//1024
+        item=choose(work,[v[1] for v in live.values()],free)
+        save(ROOT/'health.json',dict(heartbeat=int(time.time()),queued=len(work),active=len(live),available_mib=free))
+        if item:
+            _,job,state=item
+            t=threading.Thread(target=launch,args=(job,state),daemon=True)
+            live[job]=(t,state.get('profile'))
+            t.start()
+        time.sleep(1)
 
 if __name__=='__main__':service()

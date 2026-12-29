@@ -27,7 +27,7 @@ except Exception:
 def call(m,p):
  if m=='initialize':
   version=p.get('protocolVersion')
-  return dict(protocolVersion=version if version in ('2024-11-05','2025-03-26','2025-06-18','2025-11-25') else '2025-06-18',capabilities={'tools':{}},serverInfo={'name':'ASA Test Server VM101','version':'1.3.0'})
+  return dict(protocolVersion=version if version in ('2024-11-05','2025-03-26','2025-06-18','2025-11-25') else '2025-06-18',capabilities={'tools':{}},serverInfo={'name':'ASA Test Server VM101','version':'1.4.0'})
  if m in ('ping','notifications/initialized'):return {}
  if m=='tools/list':
   if len(tools)==base_count:
