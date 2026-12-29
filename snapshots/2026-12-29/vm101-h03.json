@@ -1,0 +1,51 @@
+{
+  "checked_at": "2026-12-29T20:17:00+03:00",
+  "source": "H-03",
+  "destination": "asa-school-test-01",
+  "scope": "Persistent test only",
+  "revision": "420952c70d4651008d944a36407097a5e586b4a3",
+  "schema_version": 372,
+  "checks": {
+    "image_ids_matched": 6,
+    "table_hashes_matched": 286,
+    "rls_relations": 278,
+    "forced_rls_relations": 193,
+    "policies": 122,
+    "minio_non_system_files_matched": 4081,
+    "s3_objects_listed": 3847,
+    "s3_reads": 8,
+    "ready": 200,
+    "credential_configuration": "valid",
+    "guest": true,
+    "publication_and_preview": true,
+    "panel_entry_and_script": 200,
+    "panel_anonymous_dashboard_application_code": 401,
+    "oauth_pkce": [
+      "test.asa-lab.ru",
+      "test-mcp.asa-lab.ru"
+    ],
+    "tools_per_endpoint": 28,
+    "lab_run_exit_code": 0,
+    "lab_run_removed": true,
+    "chat_verified_read_calls": 6,
+    "chat_visible_legacy_names": 23,
+    "backup_age_sha256_verified": true
+  },
+  "limits": [
+    "No power-off test",
+    "No authenticated browser write or panel terminal",
+    "No owner-key backup restore",
+    "22 lab and project calls not exposed directly in this chat"
+  ],
+  "unchanged": [
+    "VM100",
+    "VM102",
+    "Rclone",
+    "test2",
+    "DNS"
+  ],
+  "old_test_dependencies": [
+    "izo-test",
+    "local test Publikator"
+  ]
+}
