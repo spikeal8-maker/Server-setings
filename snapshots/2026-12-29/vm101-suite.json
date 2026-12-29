@@ -1,0 +1,266 @@
+{
+  "time": "2026-12-29T14:10:32+03:00",
+  "source": "VM101 MCP stdio / project_status and project_cleanup, worker reports, GitHub Actions",
+  "infrastructureCommit": "b05078024a542338b1278759fb1dce6ea9e6fe31",
+  "vm101Tests": {
+    "passed": 37,
+    "codeReview": true,
+    "ci": 52503341604
+  },
+  "app": {
+    "repository": "spikeal8-maker/asa-lab",
+    "id": "072c36093b22af935e6f1cdc",
+    "state": "passed",
+    "sha": "9fe417b192d662bc32ace5dc15692e3858c71aa8",
+    "started": 1798541182,
+    "finished": 1798542632,
+    "vitest": [
+      "Test Files  1027 passed | 4 skipped (1031)",
+      "Tests  15491 passed | 61 skipped (15552)",
+      "Test Files  1 passed (1)",
+      "Tests  16 passed (16)"
+    ],
+    "rls": true,
+    "load": {
+      "requests": 80,
+      "clients": 4,
+      "path": "/health/ready",
+      "errors": 0,
+      "p95_ms": 4.41,
+      "rps": 919.3
+    },
+    "ready": [
+      "minio",
+      "postgres",
+      "redis"
+    ],
+    "acceptance": [
+      {
+        "asa": "migrations",
+        "applied": 385,
+        "replay": 0
+      },
+      {
+        "asa": "api-ready",
+        "schema": 391
+      },
+      {
+        "asa": "accounts",
+        "teacher": 1,
+        "classroom": 1,
+        "pupil": 1
+      },
+      {
+        "asa": "reading",
+        "teacher_report": true
+      },
+      {
+        "asa": "assignment",
+        "created": true,
+        "published": true,
+        "received": true
+      },
+      {
+        "asa": "submission",
+        "submitted": true,
+        "teacher_confirmed": true,
+        "anonymous_denied": true,
+        "authenticated_calls": 20
+      },
+      {
+        "asa": "passed",
+        "api_port": 4611
+      }
+    ],
+    "clean": true,
+    "screens": [
+      "desktop.jpg",
+      "mobile.jpg"
+    ],
+    "timeline": {
+      "source": 1798541182,
+      "compose": 1798541196,
+      "services": 1798541198,
+      "extract": 1798541200,
+      "dependencies": 1798541202,
+      "build": 1798541204,
+      "test": 1798541284,
+      "vitest": 1798541284,
+      "acceptance": 1798542609,
+      "http": 1798542615,
+      "load": 1798542616,
+      "browser": 1798542616,
+      "preview": 1798542620
+    },
+    "visual": {
+      "threshold": 16,
+      "desktop": {
+        "width": 1366,
+        "height": 800,
+        "base_width": 1366,
+        "base_height": 800,
+        "same_size": true,
+        "changed_pixels": 9,
+        "compared_pixels": 1092800,
+        "changed_pct": 0.00082,
+        "mean_abs_error": 0.0009
+      },
+      "mobile": {
+        "width": 390,
+        "height": 844,
+        "base_width": 390,
+        "base_height": 844,
+        "same_size": true,
+        "changed_pixels": 9,
+        "compared_pixels": 329160,
+        "changed_pct": 0.00273,
+        "mean_abs_error": 0.0035
+      },
+      "max_changed_pct": 0.00273,
+      "baseline": "138bade2e07791eeea914ded"
+    },
+    "seconds": 1450,
+    "files": {
+      "discovered": 1033,
+      "local": 1031,
+      "ciOnly": 2
+    },
+    "ci": {
+      "run": 52496318076,
+      "postgresAndRlsJob": 162412985700,
+      "accessBrowserJob": 162412985783,
+      "result": "success"
+    },
+    "preview": {
+      "testedPaths": [
+        "/",
+        "/guest-lab/index.html",
+        "/health/ready"
+      ],
+      "status": 200,
+      "portAfter": null
+    },
+    "artifacts": [
+      "desktop.jpg",
+      "log.txt",
+      "mobile.jpg",
+      "report.json",
+      "state.json"
+    ],
+    "chromium": [
+      {
+        "size": "1366x800",
+        "status": 200,
+        "jsErrors": 0,
+        "readyMs": 346
+      },
+      {
+        "size": "390x844",
+        "status": 200,
+        "jsErrors": 0,
+        "readyMs": 329
+      }
+    ]
+  },
+  "earlier": [
+    {
+      "sha": "c4e353ce940d45951897322fd510575457623727",
+      "acceptanceRuns": 2,
+      "clean": true,
+      "initialVitest": "failed on CI-only database tests, fixed selection per Vitest project"
+    },
+    {
+      "pr": 583,
+      "sha": "e47da431dec765a041e1e1e34443779d639272df",
+      "status": "failed",
+      "reason": "study-material HTTP 404",
+      "clean": true
+    }
+  ],
+  "moduleProfiles": [
+    "ASA-CAD",
+    "Robot Studio",
+    "IZO",
+    "Publikator",
+    "electronics via snapshot"
+  ],
+  "privateModule": {
+    "input": "single source file",
+    "profiles": [
+      "chatgpt",
+      "opencode"
+    ],
+    "passed": 2,
+    "isolated": true,
+    "clean": true,
+    "sshFetch": "awaiting owner GitHub verification"
+  },
+  "queue": {
+    "max": 16,
+    "activeLight": 2,
+    "activeHeavy": 1,
+    "overlapObservedSeconds": 7,
+    "historyBeyond400Test": true,
+    "purePythonWheelCacheHit": true
+  },
+  "pr": {
+    "maxAgeHours": 24,
+    "maxNew": 1,
+    "pollSeconds": 420,
+    "postGitHubStatuses": false,
+    "results": [
+      {
+        "pr": 1543,
+        "sha": "f718671ba45e866119aea7ed1774dbe84affe6a7",
+        "passed": true,
+        "clean": true
+      },
+      {
+        "pr": 1546,
+        "sha": "af1c121bb63f7b7473519317bfecef510f0d53a6",
+        "passed": true,
+        "clean": true
+      },
+      {
+        "pr": 1543,
+        "sha": "533a53c1af6e20d25cdf387afd66a1418a79b7df",
+        "passed": true,
+        "clean": true
+      }
+    ]
+  },
+  "maintenance": {
+    "restoredNonSecretFiles": 38,
+    "backupDays": 14,
+    "hypervisorBackup": "not verified",
+    "alerts": "dashboard and system journal",
+    "logsDays": 7,
+    "reportDays": 14
+  },
+  "exclusions": [
+    "production",
+    "Rclone",
+    "VM102",
+    "test2"
+  ],
+  "next": "Authorize read-only private repository keys, connect native ChatGPT tools and verify independent backup of the VM in a separate scope.",
+  "mcp": {
+    "version": "1.4.0",
+    "localLoopback": {
+      "passed": 28,
+      "panelRead": 6,
+      "lab": 5,
+      "project": 17
+    },
+    "stdioProjectTools": 17,
+    "nativeToolsVisibleInThisChat": 0
+  },
+  "finalCheck": {
+    "time": "2026-12-29T14:12:45+03:00",
+    "pending": 0,
+    "active": 0,
+    "testContainers": 0,
+    "previewListeners": 0,
+    "temporaryHandlesLeft": 0
+  }
+}
