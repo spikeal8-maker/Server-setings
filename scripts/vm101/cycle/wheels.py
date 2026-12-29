@@ -87,7 +87,7 @@ def download(name,version,digest,limit,tick):
                            r'(?:-[0-9][A-Za-z0-9_]*)?-py3-none-any\.whl',filename)
         require(match and normalize(match[1])==name)
         url=entry['url']
-        require(re.fullmatch(r'https://files\.pythonhosted\.org/packages/[a-f0-9]{2}/[a-f0-9]{2}/[a-f0-9]{56}/'
+        require(re.fullmatch(r'https://files\.pythonhosted\.org/packages/[a-f0-9]{2}/[a-f0-9]{2}/[a-f0-9]{60}/'
                              +re.escape(filename),url))
         require(type(entry['size']) is int and 0<entry['size']<=limit)
         wheel=fetch(url,entry['size'],tick)

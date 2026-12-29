@@ -35,7 +35,7 @@ class Wheels(unittest.TestCase):
         self.sha=hashlib.sha256(self.wheel).hexdigest()
         self.lock=f'Test_Pkg==1.0 --hash=sha256:{self.sha}\n'.encode()
         self.file='test_pkg-1.0-py3-none-any.whl'
-        self.url='https://files.pythonhosted.org/packages/aa/bb/'+'f'*56+'/'+self.file
+        self.url='https://files.pythonhosted.org/packages/aa/bb/'+'f'*60+'/'+self.file
         self.entry=dict(size=len(self.wheel),url=self.url,yanked=False,filename=self.file,
                         packagetype='bdist_wheel',digests=dict(sha256=self.sha))
         self.meta=dict(info=dict(name='test-pkg',version='1.0'),urls=[self.entry])
