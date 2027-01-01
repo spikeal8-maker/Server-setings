@@ -1,0 +1,7 @@
+{
+  "date": "2027-01-01",
+  "scope": "VM101 local fixture only",
+  "manager_before_sha256": "1c5dc0f6e5939ace048ebb5fd27bea829ab11266a0ba69b3553c0b42cc029aa0",
+  "checks": "10 local tests passed (test_vm101_p*.py). Local ASA Lab tools/asa_panel.py phase() confirmed release, switch and service labels.",
+  "next": "Check the plan and labels on VM101 at its next maintenance."
+}
