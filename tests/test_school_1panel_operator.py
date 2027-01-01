@@ -5,6 +5,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from unittest.mock import Mock, patch
 
@@ -62,13 +63,14 @@ class OperatorMenuTests(unittest.TestCase):
             wrapper = root / "asa-school"
             wrapper.write_text(menu.SCHOOL_LAUNCHER_SOURCE.read_text()
                                .replace("/usr/bin/hostname", str(hostname))
+                               .replace("/usr/bin/systemd-run", "/bin/false")
                                .replace("/usr/local/bin/asa", str(engine)))
             for host, expected in (("asa-school-01", 0), ("admins-MS-7D22", 2)):
                 with self.subTest(host=host):
-                    result = subprocess.run(["sh", str(wrapper), "update"], env={**os.environ, "TEST_HOST": host},
+                    result = subprocess.run(["sh", str(wrapper), "check"], env={**os.environ, "TEST_HOST": host},
                                             capture_output=True, text=True, timeout=5)
                     self.assertEqual(result.returncode, expected)
-                    self.assertEqual(result.stdout, "update\n" if expected == 0 else "")
+                    self.assertEqual(result.stdout, "check\n" if expected == 0 else "")
 
     def test_h03_shortcut_plan_does_not_archive_an_existing_school_group(self):
         group, name = menu.UPDATE_GROUP, menu.RETIRED_RETURN
@@ -105,6 +107,138 @@ class OperatorMenuTests(unittest.TestCase):
             with self.assertRaisesRegex(SystemExit, "постоянную команду"):
                 menu.require_canonical_updater()
             self.assertEqual(run.call_args.args[0][-1], "/srv/asa-lab")
+
+
+@unittest.skipUnless(os.name == "posix", "Ubuntu shell and filesystem")
+class DetachedUpdateTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = root = Path(temporary.name)
+        self.log = root / "current.log"
+        self.wrapper = root / "asa-school"
+        self.engine = root / "engine"
+        self.unit = "asa-school-test-" + root.name + ".service"
+        self.runner = root / "runner"
+        self.runner.write_text("""#!/bin/sh
+set -eu
+printf '%s\n' "$@" > "$TEST_ROOT/args"
+while [ "$1" != /bin/sh ]; do shift; done
+exec "$@"
+""")
+        self.runner.chmod(0o755)
+        self.engine.write_text('#!/bin/sh\necho "manager $*"\nexit 17\n')
+        self.engine.chmod(0o755)
+        self.script = (menu.SCHOOL_LAUNCHER_SOURCE.read_text()
+                       .replace("/usr/bin/hostname", 'printf "%s" "$TEST_HOST"')
+                       .replace("/usr/local/bin/asa", str(self.engine))
+                       .replace("/var/log/asa-school-update/current.log", str(self.log))
+                       .replace("asa-school-update.service", self.unit))
+        self.wrapper.write_text(self.script.replace("/usr/bin/systemd-run", str(self.runner))
+                                .replace("/usr/bin/systemctl", "/bin/true"))
+
+    def invoke(self, *args, host="asa-school-01"):
+        return subprocess.run(["sh", str(self.wrapper), *args], timeout=6, capture_output=True,
+                              text=True, env={**os.environ, "TEST_HOST": host, "TEST_ROOT": str(self.root)})
+
+    def test_wrong_host_or_bad_arguments_never_submit(self):
+        for result in (self.invoke("update", host="asa-school-test-01"), self.invoke("update", "--root", "/tmp"),
+                       self.invoke("update", "--deployment-digest", "sha256:nonsense")):
+            self.assertEqual(result.returncode, 2)
+        self.assertFalse((self.root / "args").exists())
+        self.assertFalse(self.log.exists())
+
+    def test_verified_launcher_and_check_still_forward_directly(self):
+        for args in (("check", "--verbose"), ("--launcher-verify", "/srv/asa-lab")):
+            result = self.invoke(*args)
+            self.assertEqual(result.returncode, 17)
+            self.assertEqual(result.stdout.strip(), "manager " + " ".join(args))
+        self.assertFalse((self.root / "args").exists())
+
+    def test_detached_job_has_a_private_log_and_preserves_failure(self):
+        self.log.write_text("earlier")
+        self.assertIn("earlier", self.invoke("status").stdout)
+        self.assertFalse((self.root / "args").exists())
+        self.assertEqual(self.invoke("update", "--verbose").returncode, 2)
+        arguments = (self.root / "args").read_text().splitlines()
+        self.assertIn("--unit=" + self.unit, arguments)
+        for flag in ("--collect", "--service-type=exec", "--expand-environment=no",
+                     "--property=LogsDirectoryMode=0700", "--property=StandardInput=null", "--property=Restart=no"):
+            self.assertIn(flag, arguments)
+        for flag in ("--pipe", "--wait", "--pty", "--scope"):
+            self.assertNotIn(flag, arguments)
+        self.assertEqual(self.log.stat().st_mode & 0o777, 0o600)
+        status = self.invoke("status").stdout
+        self.assertIn("manager update --verbose", status)
+        self.assertIn("ASA_UPDATE_END exit=17", status)
+        self.assertEqual((self.root / "current.log.previous").read_text(), "earlier")
+
+    def test_bus_failure_never_falls_back_to_foreground(self):
+        self.runner.write_text("#!/bin/sh\nexit 1\n")
+        result = self.invoke("update")
+        self.assertEqual(result.returncode, 2)
+        self.assertNotIn("manager", result.stdout)
+        self.assertIn("asa-school status", result.stderr)
+        self.assertFalse(self.log.exists())
+
+    def test_upgrade_allows_only_the_exact_old_root_owned_command(self):
+        old = '''#!/bin/sh
+set -eu
+if [ "$(/usr/bin/hostname)" != asa-school-01 ]; then
+  printf '%s\\n' 'Откройте терминал школьного сервера.' >&2
+  exit 2
+fi
+case "${1:-}" in
+  check|update|--launcher-verify) exec /usr/local/bin/asa "$@" ;;
+  *) printf '%s\\n' 'Используйте sudo asa-school check или sudo asa-school update.' >&2; exit 2 ;;
+esac
+'''
+        self.wrapper.write_text(old)
+        metadata = Mock(st_mode=0o100755, st_uid=0)
+        with patch.object(menu, "SCHOOL_LAUNCHER", self.wrapper), \
+                patch.object(Path, "lstat", return_value=metadata), \
+                patch.object(menu, "verify_short_launcher") as verify:
+            metadata.st_uid = 1000
+            with self.assertRaises(SystemExit):
+                menu.install_school_launcher()
+            metadata.st_uid = 0
+            verify.side_effect = SystemExit("verify failed")
+            with self.assertRaisesRegex(SystemExit, "verify failed"):
+                menu.install_school_launcher()
+            self.assertEqual(self.wrapper.read_text(), old)
+            verify.reset_mock(side_effect=True)
+            menu.install_school_launcher()
+            self.assertEqual(self.wrapper.read_bytes(), menu.SCHOOL_LAUNCHER_SOURCE.read_bytes())
+            inode = self.wrapper.stat().st_ino
+            menu.install_school_launcher()
+            self.assertEqual(inode, self.wrapper.stat().st_ino)
+            self.assertEqual(verify.call_count, 2)
+            self.wrapper.write_text(old + "# local changes")
+            with self.assertRaises(SystemExit):
+                menu.install_school_launcher()
+            self.assertEqual(self.wrapper.read_text(), old + "# local changes")
+
+    @unittest.skipUnless(os.getenv("ASA_TEST_USER_SYSTEMD") == "1", "Requires local systemd --user")
+    def test_real_user_service_outlives_submitter_and_refuses_duplicate(self):
+        # Isolated user unit, a fake manager and temp files. Never use the system bus.
+        self.wrapper.write_text(self.script.replace("/usr/bin/systemd-run", "/usr/bin/systemd-run --user")
+                                .replace("/usr/bin/systemctl", "/usr/bin/systemctl --user")
+                                .replace("--property=LogsDirectory=asa-school-update", "")
+                                .replace("=/root", "=" + str(self.root)))
+        self.engine.write_text('#!/bin/sh\necho "started"\nsleep 2\necho "finished"\n')
+        first = self.invoke("update")
+        self.assertEqual(first.returncode, 0, first.stderr)
+        self.assertIn(self.unit, self.invoke("status").stdout)
+        self.assertEqual(self.invoke("update").returncode, 2)
+        deadline = time.monotonic() + 6
+        while time.monotonic() < deadline:
+            if self.log.exists() and "ASA_UPDATE_END" in self.log.read_text():
+                break
+            time.sleep(0.1)
+        job_id = first.stdout.split("ASA_UPDATE_END exit=0 ")[1].strip().rstrip(".")
+        self.assertEqual(len(job_id), 36)
+        self.assertIn("finished\nASA_UPDATE_END exit=0 " + job_id, self.invoke("status").stdout)
+        self.assertEqual(self.log.read_text().count("started"), 1)
 
 
 if __name__ == "__main__":
