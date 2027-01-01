@@ -22,6 +22,8 @@ GFS = "sudo -- /usr/local/bin/asa-school-gfs"
 LAUNCHER = Path("/usr/local/bin/asa")
 SCHOOL_LAUNCHER = LAUNCHER.with_name("asa-school")
 SCHOOL_LAUNCHER_SOURCE = Path(__file__).with_name("asa-school-update-command.sh")
+# Exact LF bytes of the foreground launcher shipped in 2425533e.
+FOREGROUND_SHA256 = "0fcc17d1528e135946b8beadff3425559952fc613a098b32f07aef0a51e1d189"
 INSTALLATION = Path("/srv/asa-lab/.asa/installation.json")
 OFFSITE_RECEIPT = "/var/backups/asa-school-gfs/receipts/latest-full.json"
 HISTORY = Path("/var/lib/server-settings/1panel-shortcuts-history")
@@ -251,29 +253,59 @@ def verify_short_launcher(command):
         raise SystemExit("Не подтверждена постоянная команда " + command)
 
 
-def install_school_launcher():
-    body = SCHOOL_LAUNCHER_SOURCE.read_bytes()
+def launcher_plan(body):
     try:
         metadata = SCHOOL_LAUNCHER.lstat()
     except FileNotFoundError:
-        metadata = None
-    if metadata is not None:
-        if (not stat.S_ISREG(metadata.st_mode) or metadata.st_uid != 0
-                or stat.S_IMODE(metadata.st_mode) != 0o755 or SCHOOL_LAUNCHER.read_bytes() != body):
-            raise SystemExit("Найдена другая команда asa-school")
-    else:
-        with tempfile.NamedTemporaryFile(dir=SCHOOL_LAUNCHER.parent, delete=False) as temporary:
-            path = Path(temporary.name)
-            try:
+        return "install"
+    if (not stat.S_ISREG(metadata.st_mode) or metadata.st_uid != 0
+            or stat.S_IMODE(metadata.st_mode) != 0o755):
+        raise SystemExit("Найдена другая команда asa-school")
+    current = SCHOOL_LAUNCHER.read_bytes()
+    if current == body:
+        return "unchanged"
+    if hashlib.sha256(current).hexdigest() == FOREGROUND_SHA256:
+        return "upgrade"
+    raise SystemExit("Найдена другая команда asa-school")
+
+
+def install_school_launcher():
+    body = SCHOOL_LAUNCHER_SOURCE.read_bytes()
+    action = launcher_plan(body)
+    if action != "unchanged":
+        path = None
+        rollback = None
+        try:
+            with tempfile.NamedTemporaryFile(dir=SCHOOL_LAUNCHER.parent, delete=False) as temporary:
+                path = Path(temporary.name)
                 temporary.write(body)
                 temporary.flush()
                 os.fchmod(temporary.fileno(), 0o755)
                 os.fsync(temporary.fileno())
-                # Publish without overwriting a command created concurrently.
+            subprocess.run(["/bin/sh", "-n", str(path)], check=True, timeout=5)
+            if action == "install":
                 os.link(path, SCHOOL_LAUNCHER)
-            finally:
-                path.unlink()
-    verify_short_launcher(SCHOOL_LAUNCHER.name)
+            elif launcher_plan(body) == "upgrade":
+                # The installer holds the VM100 shortcuts lock throughout.
+                backup = path.with_suffix(".before")
+                os.link(SCHOOL_LAUNCHER, backup)
+                rollback = backup
+                path.replace(SCHOOL_LAUNCHER)
+            else:
+                raise SystemExit("Команда asa-school изменилась во время установки")
+            try:
+                verify_short_launcher(SCHOOL_LAUNCHER.name)
+            except (SystemExit, subprocess.SubprocessError, OSError):
+                if rollback is not None and launcher_plan(body) == "unchanged":
+                    rollback.replace(SCHOOL_LAUNCHER)
+                raise
+        finally:
+            if rollback is not None:
+                rollback.unlink(missing_ok=True)
+            if path is not None:
+                path.unlink(missing_ok=True)
+    else:
+        verify_short_launcher(SCHOOL_LAUNCHER.name)
 
 
 def main():
@@ -293,6 +325,7 @@ def main():
     legacy = dict(runpy.run_path(str(previous))["COMMANDS"])
     with open("/run/lock/asa-school-1panel-shortcuts.lock", "a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
+        print("asa_school_launcher=" + launcher_plan(SCHOOL_LAUNCHER_SOURCE.read_bytes()))
         if args.apply:
             require_canonical_updater()
             install_school_launcher()

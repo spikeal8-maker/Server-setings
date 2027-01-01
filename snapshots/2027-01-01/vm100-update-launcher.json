@@ -1,0 +1,51 @@
+{
+  "date": "2027-01-01",
+  "scope": "VM100 launcher and real update, VM101 PostgreSQL check and test update",
+  "base": "8e1d97e845d6996d8a2ba12688cdc2540dedb377",
+  "target": "VM100 asa-school-01",
+  "environment": "Ubuntu 24.04.5 LTS WSL, systemd 255 --user, fake ASA manager",
+  "checks": [
+    "sh -n scripts/asa-school-update-command.sh",
+    "ASA_TEST_USER_SYSTEMD=1 python3 -B tests/test_school_1panel_operator.py",
+    "python3 -B tests/test_school_1panel_backup_shortcuts.py",
+    "python3 -B tests/test_school_gfs_operator.py"
+  ],
+  "tests_passed": 31,
+  "result": "Local service completed after submitter exit, rejected simultaneous duplicate and preserved final status",
+  "deployed": true,
+  "next": "Observe the next ordinary 1Panel update. Exercise authenticated editing in a disposable test account. Keep database engine changes separate from the VM100 launcher.",
+  "evidence": {
+    "observed_at": "2027-01-01T11:57:26+03:00",
+    "source": "1Panel command definitions, systemd result, PostgreSQL, Docker, deployment receipts and HTTPS GET",
+    "release": "1df73e99f0d5380328d90e5537300ae0edd0998e",
+    "deployment_digest": "sha256:67077260fb7a3fdbc2e42962a547006d0c1bc5f7e19aad726036ae281fb82cb9",
+    "schema_before": 396,
+    "schema_after": 398,
+    "vm100": {
+      "revision_before": "ccbe002f4b25c48b07a403b5a4126af762b8c9cf",
+      "launcher_commit": "1976f7600b877c49f69cb33f1f771ddabb5242e4",
+      "launcher_sha256": "e961a4e2abcc702a3733cc465822cd7462a749e5f1f510074f54d79a4f0984ef",
+      "pinned_manager": "d83fba2493e5c676b48f5aa06ab68e699c03f994",
+      "before": "Interrupted checkout, 115 tracked and 22 new paths. Verified local archive and clean working tree after targeted repair.",
+      "backup": "GFS previous version verified by check. Local PostgreSQL and MinIO export verified before switch.",
+      "start": "2027-01-01T11:54:42+03:00",
+      "end": "2027-01-01T11:56:47+03:00",
+      "service_exit": 0,
+      "phase": "verify_entry",
+      "clean_checkout": true,
+      "healthy_services": 6
+    },
+    "vm101": {
+      "revision_before": "e3a063c67d3c1f732cfab88f4d0bb18efec1bcda",
+      "manager_sha256": "1c5dc0f6e5939ace048ebb5fd27bea829ab11266a0ba69b3553c0b42cc029aa0",
+      "probe": "Isolated postgres:17.7-bookworm, 15 s database rename lock. Observed pg_isready PID reported as child exit 2 with old configuration. Fixed container kept the session and cloned the synthetic DB.",
+      "backup": "SHA256 verified for pg.age, minio.age, settings.age before repair and before update",
+      "service_exit": 0,
+      "healthy_services": 6,
+      "pending_rollback_database": false,
+      "verification": "Equivalent repair applied on host. Final script tested with mocks and confirmed Already configured on host."
+    },
+    "https": "Readiness, root, JS and CSS on both sites. Test through ASA Home with local address and hostname verification.",
+    "limitations": "No browser login, editor persistence, disaster restore, forced production disconnect or direct 1Panel click performed. VM100 PostgreSQL configuration unchanged."
+  }
+}
