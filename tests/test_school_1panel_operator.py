@@ -130,8 +130,12 @@ class PanelCompatibilityTests(unittest.TestCase):
 
         self.assertEqual(self.backend, Path("/usr/local/libexec/asa-panel/asa-school"))
         self.assertEqual(menu.PANEL_SHA256, "b2017fa134622abf9cf4287cf5c3b632250c9b099e451320f290a05bf5348158")
+        self.assertEqual(menu.PANEL_TITLES_SHA256, "92e7063921941ccae8528adf7572fa3bb9e81bd130ddc3f3471b24b7ee2c4172")
+        self.assertNotEqual(menu.PANEL_SHA256, menu.PANEL_TITLES_SHA256)
         self.assertEqual(hashlib.sha256(self.body).hexdigest(), menu.PANEL_BACKEND_SHA256)
+        self.titles = b"test panel with release titles"
         for stub in (patch.object(Path, "lstat", metadata), patch.object(Path, "read_bytes", read),
+                     patch.object(menu, "PANEL_TITLES_SHA256", hashlib.sha256(self.titles).hexdigest()),
                      patch.object(menu, "PANEL_SHA256", hashlib.sha256(self.files[self.ui]).hexdigest())):
             stub.start()
             self.addCleanup(stub.stop)
@@ -163,6 +167,13 @@ class PanelCompatibilityTests(unittest.TestCase):
                 with self.subTest(path=path, change=change), patch.multiple(self.metadata[path], **change):
                     with self.assertRaisesRegex(SystemExit, "Небезопасный каталог"):
                         menu.launcher_plan(self.body)
+
+
+class TitlesPanelCompatibilityTests(PanelCompatibilityTests):
+    """Run the exact same acceptance and rejection cases for the new UI."""
+    def setUp(self):
+        super().setUp()
+        self.files[self.ui] = self.titles
 
 
 @unittest.skipUnless(os.name == "posix", "Ubuntu shell and filesystem")
