@@ -1,12 +1,12 @@
 {
   "date": "2027-01-01",
   "scope": "VM100 menu installer, local tests only",
-  "base": "055399bf41fcc680392ac498dd9c0a5ad9907070",
+  "base": "4c84fc1146f9991af938b97b426ff81ac5dc973b",
   "panel_path": "/usr/local/bin/asa-school",
-  "titles_source": "asa-lab@4d9127dd2b8462bf1cfbee3acfd1270928d00038/tools/asa_panel.py",
+  "titles_source": "asa-lab@3ea7caa529f45e3ff7749fafdbeb9ee81976563e/tools/asa_panel.py",
   "panel_sha256": {
     "original": "b2017fa134622abf9cf4287cf5c3b632250c9b099e451320f290a05bf5348158",
-    "titles": "92e7063921941ccae8528adf7572fa3bb9e81bd130ddc3f3471b24b7ee2c4172"
+    "titles": "a6b9f6ac2df4439630209ad73e8369551b42ea2cb506c53824daadd6c552910a"
   },
   "backend_path": "/usr/local/libexec/asa-panel/asa-school",
   "backend_sha256": "e961a4e2abcc702a3733cc465822cd7462a749e5f1f510074f54d79a4f0984ef",

@@ -130,7 +130,7 @@ class PanelCompatibilityTests(unittest.TestCase):
 
         self.assertEqual(self.backend, Path("/usr/local/libexec/asa-panel/asa-school"))
         self.assertEqual(menu.PANEL_SHA256, "b2017fa134622abf9cf4287cf5c3b632250c9b099e451320f290a05bf5348158")
-        self.assertEqual(menu.PANEL_TITLES_SHA256, "92e7063921941ccae8528adf7572fa3bb9e81bd130ddc3f3471b24b7ee2c4172")
+        self.assertEqual(menu.PANEL_TITLES_SHA256, "a6b9f6ac2df4439630209ad73e8369551b42ea2cb506c53824daadd6c552910a")
         self.assertNotEqual(menu.PANEL_SHA256, menu.PANEL_TITLES_SHA256)
         self.assertEqual(hashlib.sha256(self.body).hexdigest(), menu.PANEL_BACKEND_SHA256)
         self.titles = b"test panel with release titles"
