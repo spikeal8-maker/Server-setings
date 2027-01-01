@@ -24,6 +24,11 @@ SCHOOL_LAUNCHER = LAUNCHER.with_name("asa-school")
 SCHOOL_LAUNCHER_SOURCE = Path(__file__).with_name("asa-school-update-command.sh")
 # Exact LF bytes of the foreground launcher shipped in 2425533e.
 FOREGROUND_SHA256 = "0fcc17d1528e135946b8beadff3425559952fc613a098b32f07aef0a51e1d189"
+# ASA Lab tools/asa_panel.py forwards --launcher-verify directly to asa.
+# Verify the separate update backend independently before accepting that UI.
+PANEL_SHA256 = "b2017fa134622abf9cf4287cf5c3b632250c9b099e451320f290a05bf5348158"
+PANEL_BACKEND = Path("/usr/local/libexec/asa-panel/asa-school")
+PANEL_BACKEND_SHA256 = "e961a4e2abcc702a3733cc465822cd7462a749e5f1f510074f54d79a4f0984ef"
 INSTALLATION = Path("/srv/asa-lab/.asa/installation.json")
 OFFSITE_RECEIPT = "/var/backups/asa-school-gfs/receipts/latest-full.json"
 HISTORY = Path("/var/lib/server-settings/1panel-shortcuts-history")
@@ -253,18 +258,38 @@ def verify_short_launcher(command):
         raise SystemExit("Не подтверждена постоянная команда " + command)
 
 
+def trusted_command(path, *, allow_missing=False):
+    for parent in reversed(path.parents):
+        info = parent.lstat()
+        if not stat.S_ISDIR(info.st_mode) or info.st_uid != 0 or info.st_mode & 0o022:
+            raise SystemExit(f"Небезопасный каталог команды asa-school: {parent}")
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        if allow_missing:
+            return None
+        raise
+    if (not stat.S_ISREG(info.st_mode) or (info.st_uid, info.st_gid) != (0, 0)
+            or stat.S_IMODE(info.st_mode) != 0o755):
+        raise SystemExit(f"Найдена другая команда asa-school: {path}")
+    return path.read_bytes()
+
+
 def launcher_plan(body):
     try:
-        metadata = SCHOOL_LAUNCHER.lstat()
-    except FileNotFoundError:
-        return "install"
-    if (not stat.S_ISREG(metadata.st_mode) or metadata.st_uid != 0
-            or stat.S_IMODE(metadata.st_mode) != 0o755):
-        raise SystemExit("Найдена другая команда asa-school")
-    current = SCHOOL_LAUNCHER.read_bytes()
+        current = trusted_command(SCHOOL_LAUNCHER, allow_missing=True)
+        if current is None:
+            return "install"
+        digest = hashlib.sha256(current).hexdigest()
+        if digest == PANEL_SHA256:
+            if hashlib.sha256(trusted_command(PANEL_BACKEND)).hexdigest() != PANEL_BACKEND_SHA256:
+                raise SystemExit("Не подтверждён обработчик обновления asa-school")
+            return "unchanged"
+    except OSError as exc:
+        raise SystemExit("Не удалось проверить файлы команды asa-school") from exc
     if current == body:
         return "unchanged"
-    if hashlib.sha256(current).hexdigest() == FOREGROUND_SHA256:
+    if digest == FOREGROUND_SHA256:
         return "upgrade"
     raise SystemExit("Найдена другая команда asa-school")
 
@@ -296,7 +321,8 @@ def install_school_launcher():
             try:
                 verify_short_launcher(SCHOOL_LAUNCHER.name)
             except (SystemExit, subprocess.SubprocessError, OSError):
-                if rollback is not None and launcher_plan(body) == "unchanged":
+                if (rollback is not None and launcher_plan(body) == "unchanged"
+                        and SCHOOL_LAUNCHER.read_bytes() == body):
                     rollback.replace(SCHOOL_LAUNCHER)
                 raise
         finally:

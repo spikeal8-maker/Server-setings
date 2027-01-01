@@ -110,6 +110,62 @@ class OperatorMenuTests(unittest.TestCase):
 
 
 @unittest.skipUnless(os.name == "posix", "Ubuntu shell and filesystem")
+class PanelCompatibilityTests(unittest.TestCase):
+    def setUp(self):
+        self.ui = menu.SCHOOL_LAUNCHER
+        self.backend = menu.PANEL_BACKEND
+        self.body = menu.SCHOOL_LAUNCHER_SOURCE.read_bytes()
+        self.files = {self.ui: b"test panel", self.backend: self.body}
+        self.metadata = {p: Mock(st_mode=0o040755, st_uid=0, st_gid=0)
+                         for path in self.files for p in path.parents}
+        self.metadata.update({p: Mock(st_mode=0o100755, st_uid=0, st_gid=0) for p in self.files})
+
+        def metadata(path):
+            if path not in self.metadata:
+                raise FileNotFoundError(str(path))
+            return self.metadata[path]
+
+        def read(path):
+            return self.body if path == menu.SCHOOL_LAUNCHER_SOURCE else self.files[path]
+
+        self.assertEqual(self.backend, Path("/usr/local/libexec/asa-panel/asa-school"))
+        self.assertEqual(menu.PANEL_SHA256, "b2017fa134622abf9cf4287cf5c3b632250c9b099e451320f290a05bf5348158")
+        self.assertEqual(hashlib.sha256(self.body).hexdigest(), menu.PANEL_BACKEND_SHA256)
+        for stub in (patch.object(Path, "lstat", metadata), patch.object(Path, "read_bytes", read),
+                     patch.object(menu, "PANEL_SHA256", hashlib.sha256(self.files[self.ui]).hexdigest())):
+            stub.start()
+            self.addCleanup(stub.stop)
+
+    def test_exact_pair_is_kept_and_verified(self):
+        with patch.object(menu, "verify_short_launcher") as verify, \
+                patch.object(menu.tempfile, "NamedTemporaryFile", side_effect=AssertionError):
+            self.assertEqual(menu.launcher_plan(self.body), "unchanged")
+            verify.assert_not_called()
+            menu.install_school_launcher()
+            verify.assert_called_once_with("asa-school")
+
+    def test_other_versions_missing_backend_or_unsafe_files_are_rejected(self):
+        for path in self.files:
+            with self.subTest(path=path), patch.dict(self.files, {path: self.files[path] + b"\n"}):
+                with self.assertRaises(SystemExit):
+                    menu.launcher_plan(self.body)
+            for change in (dict(st_uid=1), dict(st_gid=1), dict(st_mode=0o100775), dict(st_mode=0o120755)):
+                with self.subTest(path=path, change=change), patch.multiple(self.metadata[path], **change):
+                    with self.assertRaises(SystemExit):
+                        menu.launcher_plan(self.body)
+        del self.metadata[self.backend]
+        with self.assertRaises(SystemExit):
+            menu.launcher_plan(self.body)
+
+    def test_verify_each_ancestor_of_both_commands(self):
+        for path in self.metadata.keys() - self.files.keys():
+            for change in (dict(st_uid=1), dict(st_mode=0o040775), dict(st_mode=0o040757), dict(st_mode=0o120755)):
+                with self.subTest(path=path, change=change), patch.multiple(self.metadata[path], **change):
+                    with self.assertRaisesRegex(SystemExit, "Небезопасный каталог"):
+                        menu.launcher_plan(self.body)
+
+
+@unittest.skipUnless(os.name == "posix", "Ubuntu shell and filesystem")
 class DetachedUpdateTests(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
@@ -194,9 +250,10 @@ case "${1:-}" in
 esac
 '''
         self.wrapper.write_text(old)
-        metadata = Mock(st_mode=0o100755, st_uid=0)
+        metadata = Mock(st_mode=0o100755, st_uid=0, st_gid=0)
+        folder = Mock(st_mode=0o040755, st_uid=0, st_gid=0)
         with patch.object(menu, "SCHOOL_LAUNCHER", self.wrapper), \
-                patch.object(Path, "lstat", return_value=metadata), \
+                patch.object(Path, "lstat", lambda path: metadata if path == self.wrapper else folder), \
                 patch.object(menu, "verify_short_launcher") as verify:
             metadata.st_uid = 1000
             with self.assertRaises(SystemExit):
