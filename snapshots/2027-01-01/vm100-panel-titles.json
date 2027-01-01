@@ -1,0 +1,21 @@
+{
+  "date": "2027-01-01",
+  "scope": "VM100 menu installer, local tests only",
+  "base": "055399bf41fcc680392ac498dd9c0a5ad9907070",
+  "panel_path": "/usr/local/bin/asa-school",
+  "titles_source": "asa-lab@4d9127dd2b8462bf1cfbee3acfd1270928d00038/tools/asa_panel.py",
+  "panel_sha256": {
+    "original": "b2017fa134622abf9cf4287cf5c3b632250c9b099e451320f290a05bf5348158",
+    "titles": "92e7063921941ccae8528adf7572fa3bb9e81bd130ddc3f3471b24b7ee2c4172"
+  },
+  "backend_path": "/usr/local/libexec/asa-panel/asa-school",
+  "backend_sha256": "e961a4e2abcc702a3733cc465822cd7462a749e5f1f510074f54d79a4f0984ef",
+  "checks": [
+    "ASA_TEST_USER_SYSTEMD=1 python3 -B tests/test_school_1panel_operator.py",
+    "python3 -B tests/test_school_1panel_backup_shortcuts.py",
+    "python3 -B tests/test_school_gfs_operator.py"
+  ],
+  "tests_passed": 37,
+  "evidence": "Both real panel files accepted unchanged with the same backend under simulated protected path metadata. Both fixtures passed identical negative tests.",
+  "next": "Confirm unchanged in plan mode before future menu changes."
+}

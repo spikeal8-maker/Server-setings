@@ -27,6 +27,7 @@ FOREGROUND_SHA256 = "0fcc17d1528e135946b8beadff3425559952fc613a098b32f07aef0a51e
 # ASA Lab tools/asa_panel.py forwards --launcher-verify directly to asa.
 # Verify the separate update backend independently before accepting that UI.
 PANEL_SHA256 = "b2017fa134622abf9cf4287cf5c3b632250c9b099e451320f290a05bf5348158"
+PANEL_TITLES_SHA256 = "92e7063921941ccae8528adf7572fa3bb9e81bd130ddc3f3471b24b7ee2c4172"
 PANEL_BACKEND = Path("/usr/local/libexec/asa-panel/asa-school")
 PANEL_BACKEND_SHA256 = "e961a4e2abcc702a3733cc465822cd7462a749e5f1f510074f54d79a4f0984ef"
 INSTALLATION = Path("/srv/asa-lab/.asa/installation.json")
@@ -281,7 +282,7 @@ def launcher_plan(body):
         if current is None:
             return "install"
         digest = hashlib.sha256(current).hexdigest()
-        if digest == PANEL_SHA256:
+        if digest in (PANEL_SHA256, PANEL_TITLES_SHA256):
             if hashlib.sha256(trusted_command(PANEL_BACKEND)).hexdigest() != PANEL_BACKEND_SHA256:
                 raise SystemExit("Не подтверждён обработчик обновления asa-school")
             return "unchanged"
